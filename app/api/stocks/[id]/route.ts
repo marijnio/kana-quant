@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
-import { deleteStock, getStockById, updateStock } from "@/lib/db";
+import {
+  deleteStock,
+  getStockById,
+  normalizeOptionalEntryDate,
+  updateStock,
+} from "@/lib/db";
 import { STOCK_STATUSES, type StockStatus } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -62,8 +67,18 @@ export async function PATCH(
     const shares = parseNullableNumberPatch(body.shares);
     const entry_price = parseNullableNumberPatch(body.entry_price);
     const stop_loss = parseNullableNumberPatch(body.stop_loss);
+    const entry_date =
+      body.entry_date !== undefined
+        ? normalizeOptionalEntryDate(body.entry_date)
+        : undefined;
 
-    const updated = updateStock(id, { status, shares, entry_price, stop_loss });
+    const updated = updateStock(id, {
+      status,
+      shares,
+      entry_price,
+      stop_loss,
+      entry_date,
+    });
     if (!updated) {
       return NextResponse.json({ error: "Stock not found." }, { status: 404 });
     }

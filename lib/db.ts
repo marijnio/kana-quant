@@ -28,6 +28,7 @@ type GlobalWithSqlite = typeof globalThis & {
 let usageColumnsChecked = false;
 let chatSchemaChecked = false;
 let stockLogoColumnsChecked = false;
+let stockEntryDateColumnChecked = false;
 
 const STOCK_LOGO_COLUMNS: ReadonlyArray<{ name: string; sqlType: string }> = [
   { name: "logo_id", sqlType: "TEXT" },
@@ -92,6 +93,17 @@ function ensureStockLogoColumns(db: Database.Database): void {
   }
 }
 
+function ensureStockEntryDateColumn(db: Database.Database): void {
+  const existingCols = new Set(
+    (db.prepare("PRAGMA table_info(stocks)").all() as Array<{ name: string }>).map(
+      (col) => col.name
+    )
+  );
+  if (!existingCols.has("entry_date")) {
+    db.exec("ALTER TABLE stocks ADD COLUMN entry_date TEXT;");
+  }
+}
+
 function ensureDataDirs(): void {
   fs.mkdirSync(DATA_DIR, { recursive: true });
   fs.mkdirSync(SCREENSHOTS_DIR, { recursive: true });
@@ -107,6 +119,7 @@ function initSchema(db: Database.Database): void {
       shares REAL,
       entry_price REAL,
       stop_loss REAL,
+      entry_date TEXT,
       logo_id TEXT,
       company_name TEXT,
       logo_checked_at DATETIME,
@@ -138,6 +151,7 @@ function initSchema(db: Database.Database): void {
       ON log_entries (stock_id, created_at DESC, id DESC);
   `);
   ensureStockLogoColumns(db);
+  ensureStockEntryDateColumn(db);
   ensureLogUsageColumns(db);
   ensureChatSchema(db);
 }
@@ -149,6 +163,10 @@ export function getDb(): Database.Database {
     if (!stockLogoColumnsChecked) {
       ensureStockLogoColumns(g.__kanaSqliteDb);
       stockLogoColumnsChecked = true;
+    }
+    if (!stockEntryDateColumnChecked) {
+      ensureStockEntryDateColumn(g.__kanaSqliteDb);
+      stockEntryDateColumnChecked = true;
     }
     if (!usageColumnsChecked) {
       ensureLogUsageColumns(g.__kanaSqliteDb);
@@ -167,6 +185,7 @@ export function getDb(): Database.Database {
   db.pragma("foreign_keys = ON");
   initSchema(db);
   stockLogoColumnsChecked = true;
+  stockEntryDateColumnChecked = true;
   usageColumnsChecked = true;
   chatSchemaChecked = true;
   g.__kanaSqliteDb = db;
@@ -187,11 +206,41 @@ function formatPrice(value: number): string {
   return Number.isInteger(value) ? value.toFixed(2) : String(Number(value.toFixed(4)));
 }
 
+export function normalizeOptionalEntryDate(value: unknown): string | null {
+  if (value === undefined || value === null || value === "") {
+    return null;
+  }
+  if (typeof value !== "string") {
+    throw new Error("Entry date must be a valid YYYY-MM-DD date.");
+  }
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return null;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    throw new Error("Entry date must be a valid YYYY-MM-DD date.");
+  }
+  const [yearStr, monthStr, dayStr] = trimmed.split("-");
+  const year = Number(yearStr);
+  const month = Number(monthStr);
+  const day = Number(dayStr);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  if (
+    parsed.getUTCFullYear() !== year ||
+    parsed.getUTCMonth() !== month - 1 ||
+    parsed.getUTCDate() !== day
+  ) {
+    throw new Error("Entry date must be a valid YYYY-MM-DD date.");
+  }
+  return trimmed;
+}
+
 export function formatPositionSnapshot(stock: {
   status: StockStatus | string;
   shares: number | null;
   entry_price: number | null;
   stop_loss: number | null;
+  entry_date?: string | null;
 }): string {
   const parts: string[] = [];
 
@@ -200,6 +249,9 @@ export function formatPositionSnapshot(stock: {
     const entry = stock.entry_price !== null ? `@ $${formatPrice(stock.entry_price)}` : "";
     const core = [stock.status, qty, entry].filter(Boolean).join(" ");
     parts.push(core);
+    if (stock.entry_date) {
+      parts.push(`Entered: ${stock.entry_date}`);
+    }
   } else if (stock.status === "Watching") {
     const watchNotes: string[] = ["Watching"];
     if (stock.entry_price !== null) {
@@ -208,18 +260,29 @@ export function formatPositionSnapshot(stock: {
     if (stock.shares !== null) {
       watchNotes.push(`Size: ${stock.shares}`);
     }
+    if (stock.entry_date) {
+      watchNotes.push(`Entry Date: ${stock.entry_date}`);
+    }
     parts.push(watchNotes.join(" | "));
   } else {
     const closedNotes: string[] = ["Closed"];
     if (stock.entry_price !== null) {
       closedNotes.push(`Ref Entry: $${formatPrice(stock.entry_price)}`);
     }
+    if (stock.entry_date) {
+      closedNotes.push(`Entered: ${stock.entry_date}`);
+    }
     parts.push(closedNotes.join(" | "));
   }
 
   if (stock.stop_loss !== null) {
     parts.push(`Stop: $${formatPrice(stock.stop_loss)}`);
-  } else if (stock.status === "Watching" && stock.entry_price === null && stock.shares === null) {
+  } else if (
+    stock.status === "Watching" &&
+    stock.entry_price === null &&
+    stock.shares === null &&
+    !stock.entry_date
+  ) {
     return "Watching (No active position)";
   }
 
@@ -317,6 +380,7 @@ export function listStocks(status?: string): StockWithMeta[] {
       shares: row.shares,
       entry_price: row.entry_price,
       stop_loss: row.stop_loss,
+      entry_date: row.entry_date ?? null,
       logo_id: row.logo_id ?? null,
       company_name: row.company_name ?? null,
       logo_checked_at: row.logo_checked_at ?? null,
@@ -334,6 +398,7 @@ export function listStocks(status?: string): StockWithMeta[] {
 function hydrateStockRow(row: Stock): Stock {
   return {
     ...row,
+    entry_date: row.entry_date ?? null,
     logo_id: row.logo_id ?? null,
     company_name: row.company_name ?? null,
     logo_checked_at: row.logo_checked_at ?? null,
@@ -393,6 +458,7 @@ export function createStock(input: {
   shares?: number | null;
   entry_price?: number | null;
   stop_loss?: number | null;
+  entry_date?: string | null;
 }): Stock {
   const db = getDb();
   const ticker = normalizeAndValidateTicker(input.ticker);
@@ -400,13 +466,14 @@ export function createStock(input: {
   const shares = input.shares ?? null;
   const entry_price = input.entry_price ?? null;
   const stop_loss = input.stop_loss ?? null;
+  const entry_date = normalizeOptionalEntryDate(input.entry_date);
 
   const result = db
     .prepare(
-      `INSERT INTO stocks (ticker, status, shares, entry_price, stop_loss)
-       VALUES (?, ?, ?, ?, ?)`
+      `INSERT INTO stocks (ticker, status, shares, entry_price, stop_loss, entry_date)
+       VALUES (?, ?, ?, ?, ?, ?)`
     )
-    .run(ticker, status, shares, entry_price, stop_loss);
+    .run(ticker, status, shares, entry_price, stop_loss, entry_date);
 
   const created = getStockById(Number(result.lastInsertRowid));
   if (!created) {
@@ -422,6 +489,7 @@ export function updateStock(
     shares?: number | null;
     entry_price?: number | null;
     stop_loss?: number | null;
+    entry_date?: string | null;
   }
 ): Stock | null {
   const db = getDb();
@@ -432,12 +500,16 @@ export function updateStock(
   const nextShares = patch.shares !== undefined ? patch.shares : existing.shares;
   const nextEntry = patch.entry_price !== undefined ? patch.entry_price : existing.entry_price;
   const nextStop = patch.stop_loss !== undefined ? patch.stop_loss : existing.stop_loss;
+  const nextEntryDate =
+    patch.entry_date !== undefined
+      ? normalizeOptionalEntryDate(patch.entry_date)
+      : existing.entry_date;
 
   db.prepare(
     `UPDATE stocks
-     SET status = ?, shares = ?, entry_price = ?, stop_loss = ?, updated_at = CURRENT_TIMESTAMP
+     SET status = ?, shares = ?, entry_price = ?, stop_loss = ?, entry_date = ?, updated_at = CURRENT_TIMESTAMP
      WHERE id = ?`
-  ).run(nextStatus, nextShares, nextEntry, nextStop, id);
+  ).run(nextStatus, nextShares, nextEntry, nextStop, nextEntryDate, id);
 
   return getStockById(id);
 }

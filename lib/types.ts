@@ -69,6 +69,7 @@ export interface Stock {
   shares: number | null;
   entry_price: number | null;
   stop_loss: number | null;
+  entry_date: string | null;
   logo_id: string | null;
   company_name: string | null;
   logo_checked_at: string | null;

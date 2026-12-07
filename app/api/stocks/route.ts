@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
-import { createStock, getStockById, listStocks } from "@/lib/db";
+import {
+  createStock,
+  getStockById,
+  listStocks,
+  normalizeOptionalEntryDate,
+} from "@/lib/db";
 import { ensureTickerLogoCached } from "@/lib/tradingview-logos";
 import { STOCK_STATUSES, type StockStatus } from "@/lib/types";
 
@@ -46,6 +51,7 @@ export async function POST(request: Request) {
     const shares = parseNullableNumber(body.shares);
     const entry_price = parseNullableNumber(body.entry_price);
     const stop_loss = parseNullableNumber(body.stop_loss);
+    const entry_date = normalizeOptionalEntryDate(body.entry_date);
 
     const stock = createStock({
       ticker: body.ticker,
@@ -53,6 +59,7 @@ export async function POST(request: Request) {
       shares,
       entry_price,
       stop_loss,
+      entry_date,
     });
 
     try {

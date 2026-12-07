@@ -124,6 +124,7 @@ export function KanaWorkspace() {
       shares: number | null;
       entry_price: number | null;
       stop_loss: number | null;
+      entry_date: string | null;
     }
   ) {
     const res = await fetch(`/api/stocks/${id}`, {

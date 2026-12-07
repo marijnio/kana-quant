@@ -14,6 +14,7 @@ interface StockHeaderProps {
       shares: number | null;
       entry_price: number | null;
       stop_loss: number | null;
+      entry_date: string | null;
     }
   ) => Promise<void>;
   onDeleteStock: (id: number) => Promise<void>;
@@ -35,6 +36,7 @@ export function StockHeader({ stock, onUpdateStock, onDeleteStock }: StockHeader
   const [shares, setShares] = useState<string>(toInputValue(stock.shares));
   const [entryPrice, setEntryPrice] = useState<string>(toInputValue(stock.entry_price));
   const [stopLoss, setStopLoss] = useState<string>(toInputValue(stock.stop_loss));
+  const [entryDate, setEntryDate] = useState<string>(stock.entry_date ?? "");
   const [saving, setSaving] = useState(false);
   const [savedFlag, setSavedFlag] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -45,20 +47,23 @@ export function StockHeader({ stock, onUpdateStock, onDeleteStock }: StockHeader
     setShares(toInputValue(stock.shares));
     setEntryPrice(toInputValue(stock.entry_price));
     setStopLoss(toInputValue(stock.stop_loss));
+    setEntryDate(stock.entry_date ?? "");
     setConfirmDelete(false);
     setSavedFlag(false);
     setError(null);
-  }, [stock.id, stock.status, stock.shares, stock.entry_price, stock.stop_loss]);
+  }, [stock.id, stock.status, stock.shares, stock.entry_price, stock.stop_loss, stock.entry_date]);
 
   const parsedShares = parseOptionalInput(shares);
   const parsedEntry = parseOptionalInput(entryPrice);
   const parsedStop = parseOptionalInput(stopLoss);
+  const normalizedEntryDate = entryDate.trim() || null;
 
   const isDirty =
     status !== stock.status ||
     parsedShares !== stock.shares ||
     parsedEntry !== stock.entry_price ||
-    parsedStop !== stock.stop_loss;
+    parsedStop !== stock.stop_loss ||
+    normalizedEntryDate !== stock.entry_date;
 
   let stopPct: number | null = null;
   let dollarRisk: number | null = null;
@@ -81,6 +86,7 @@ export function StockHeader({ stock, onUpdateStock, onDeleteStock }: StockHeader
         shares: parsedShares,
         entry_price: parsedEntry,
         stop_loss: parsedStop,
+        entry_date: normalizedEntryDate,
       });
       setSavedFlag(true);
       setTimeout(() => setSavedFlag(false), 1800);
@@ -139,6 +145,13 @@ export function StockHeader({ stock, onUpdateStock, onDeleteStock }: StockHeader
               )}
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[#687891]">
+              {normalizedEntryDate && (
+                <span className="font-mono-num rounded border border-[#C9DFF2] bg-[#EEF6FD] px-1.5 py-0.5 text-[#185B88]">
+                  {status === "Watching"
+                    ? `Entry Date: ${normalizedEntryDate}`
+                    : `Entered: ${normalizedEntryDate}`}
+                </span>
+              )}
               {stopPct !== null && (
                 <span className="font-mono-num rounded border border-[#D5DCC4] bg-[#F2F4EC] px-1.5 py-0.5 text-[#3F4B36]">
                   Stop Dist: {stopPct >= 0 ? `${stopPct.toFixed(2)}%` : `-${Math.abs(stopPct).toFixed(2)}%`}
@@ -199,6 +212,19 @@ export function StockHeader({ stock, onUpdateStock, onDeleteStock }: StockHeader
               onChange={(e) => setStopLoss(e.target.value)}
               placeholder="0.00"
               className="font-mono-num w-26 rounded-md border border-[#C9D7E6] bg-white px-2.5 py-1.5 text-xs text-[#1E2638] placeholder-[#9AA8BC] outline-none focus:border-[#1E88C7] focus:ring-2 focus:ring-[#1E88C7]/15"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1">
+            <span className="text-[10px] font-medium uppercase tracking-wider text-[#5A6A82]">
+              Entry Date
+            </span>
+            <input
+              type="date"
+              value={entryDate}
+              onChange={(e) => setEntryDate(e.target.value)}
+              aria-label="Entry date"
+              className="font-mono-num w-[136px] rounded-md border border-[#C9D7E6] bg-white px-2 py-1.5 text-xs text-[#1E2638] outline-none focus:border-[#1E88C7] focus:ring-2 focus:ring-[#1E88C7]/15"
             />
           </label>
 
