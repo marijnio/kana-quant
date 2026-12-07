@@ -24,7 +24,7 @@ import type {
   LogChatMeta,
 } from "@/lib/types";
 import { ChatMessageText } from "./ChatMessageText";
-import { KanaAvatar } from "./KanaAvatar";
+import { KanaPortrait } from "./KanaAvatar";
 
 interface LogChatDrawerProps {
   logId: number;
@@ -33,6 +33,8 @@ interface LogChatDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   onChatMetaChange: (logId: number, meta: LogChatMeta) => void;
+  onOpenLightbox?: (src: string, caption: string) => void;
+  onChatActivityChange?: (sending: boolean, mood: KanaMood | null) => void;
 }
 
 const STARTER_PROMPTS = [
@@ -78,6 +80,8 @@ export function LogChatDrawer({
   isOpen,
   onClose,
   onChatMetaChange,
+  onOpenLightbox,
+  onChatActivityChange,
 }: LogChatDrawerProps) {
   const [messages, setMessages] = useState<LogChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -143,6 +147,9 @@ export function LogChatDrawer({
     setPendingQuestion(trimmed);
     setInput("");
     setError(null);
+    onChatActivityChange?.(true, null);
+
+    let replyMood: KanaMood | null = null;
 
     try {
       const res = await fetch(`/api/logs/${logId}/chat`, {
@@ -172,6 +179,7 @@ export function LogChatDrawer({
         return;
       }
 
+      replyMood = data.assistant_message.kana_mood ?? null;
       setMessages((prev) => [...prev, data.user_message!, data.assistant_message!]);
       onChatMetaChange(logId, {
         chat_message_count: data.chat_message_count ?? messages.length + 2,
@@ -185,6 +193,7 @@ export function LogChatDrawer({
     } finally {
       setPendingQuestion(null);
       setSending(false);
+      onChatActivityChange?.(false, replyMood);
     }
   }
 
@@ -286,14 +295,19 @@ export function LogChatDrawer({
             Loading conversation...
           </div>
         ) : messages.length === 0 && !pendingQuestion ? (
-          <div className="space-y-2.5 rounded-lg border border-dashed border-[#C5D8EA] bg-white/85 p-3">
-            <div className="flex items-center gap-2.5">
-              <KanaAvatar mood={initialMood} size="sm" />
+          <div className="space-y-3 rounded-lg border border-dashed border-[#C5D8EA] bg-white/85 p-3.5">
+            <div className="flex items-center gap-3.5">
+              <KanaPortrait
+                mood={initialMood}
+                size="md"
+                caption={`Kana (${initialMood}) — ${ticker}`}
+                onInspect={onOpenLightbox}
+              />
               <div className="text-xs text-[#3C4B62]">
                 <p className="font-semibold text-[#1E2638]">
                   Ask Kana about this {ticker} snapshot
                 </p>
-                <p className="text-[11px] text-[#5D6E87]">
+                <p className="mt-0.5 text-[11px] text-[#5D6E87]">
                   Kana can still see the chart image, her structured read, and your /sources/ books.
                 </p>
               </div>
@@ -337,8 +351,14 @@ export function LogChatDrawer({
               const costTooltip = buildMessageCostTooltip(msg);
 
               return (
-                <div key={msg.id} className="flex items-start gap-2.5">
-                  <KanaAvatar mood={mood} size="sm" className="mt-0.5" />
+                <div key={msg.id} className="flex items-start gap-3">
+                  <KanaPortrait
+                    mood={mood}
+                    size="sm"
+                    caption={`Kana (${mood}) — ${ticker}`}
+                    onInspect={onOpenLightbox}
+                    className="mt-0.5"
+                  />
                   <div className="min-w-0 max-w-[88%] flex-1 rounded-xl rounded-tl-xs border border-[#DCE7F2] bg-white px-3.5 py-2.5 shadow-2xs">
                     <ChatMessageText content={msg.content} />
                     <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-[#EFF4F9] pt-1.5 text-[10px] text-[#6B7C94]">
@@ -374,9 +394,14 @@ export function LogChatDrawer({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2.5">
-                  <KanaAvatar mood="Thinking" size="sm" />
-                  <div className="rounded-xl rounded-tl-xs border border-[#C9BDF4] bg-[#F5F2FF] px-3.5 py-2 text-xs">
+                <div className="flex items-center gap-3">
+                  <KanaPortrait
+                    mood="Thinking"
+                    size="sm"
+                    caption={`Kana (Thinking) — ${ticker}`}
+                    onInspect={onOpenLightbox}
+                  />
+                  <div className="rounded-xl rounded-tl-xs border border-[#C9BDF4] bg-[#F5F2FF] px-3.5 py-2.5 text-xs">
                     <span className="font-medium text-[#49378F]">
                       Kana is re-checking the chart &amp; your question...
                     </span>

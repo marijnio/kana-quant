@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { BookOpen, X } from "lucide-react";
 import type { BookLibraryInfo } from "@/lib/types";
-import { KanaAvatar } from "./KanaAvatar";
+import { KanaPortrait } from "./KanaAvatar";
 
 interface BookLibraryModalProps {
   open: boolean;
@@ -36,8 +36,8 @@ export function BookLibraryModal({ open, library, onClose }: BookLibraryModalPro
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[#C22F30] bg-[#DC3B3B] px-5 py-3.5 text-white">
-          <div className="flex items-center gap-3">
-            <KanaAvatar mood="Taking Notes" size="sm" ringClassName="ring-white/90" />
+          <div className="flex items-center gap-3.5">
+            <KanaPortrait mood="Taking Notes" size="sm" className="border-white/85" />
             <div>
               <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
                 <BookOpen className="h-4 w-4 text-white" />

@@ -19,13 +19,15 @@ import {
   Zap,
 } from "lucide-react";
 import type { KanaModel, LogEntry } from "@/lib/types";
-import { KanaAvatar } from "./KanaAvatar";
+import { KanaPortrait } from "./KanaAvatar";
 
 interface NewLogComposerProps {
   stockId: number;
   ticker: string;
   lightboxOpen: boolean;
   onLogCreated: (log: LogEntry) => void;
+  onSubmittingChange?: (submitting: boolean) => void;
+  onOpenLightbox?: (src: string, caption: string) => void;
 }
 
 interface PendingImage {
@@ -39,6 +41,8 @@ export function NewLogComposer({
   ticker,
   lightboxOpen,
   onLogCreated,
+  onSubmittingChange,
+  onOpenLightbox,
 }: NewLogComposerProps) {
   const [image, setImage] = useState<PendingImage | null>(null);
   const [userNote, setUserNote] = useState("");
@@ -94,6 +98,14 @@ export function NewLogComposer({
   useEffect(() => {
     setError(null);
   }, [stockId]);
+
+  // Notify parent when log analysis is in flight
+  useEffect(() => {
+    onSubmittingChange?.(submitting);
+    return () => {
+      onSubmittingChange?.(false);
+    };
+  }, [submitting, onSubmittingChange]);
 
   // Clean up object URL on unmount
   useEffect(() => {
@@ -344,13 +356,18 @@ export function NewLogComposer({
 
       {/* Loading banner */}
       {submitting && (
-        <div className="mt-3 flex items-center gap-3 rounded-lg border border-[#C9BDF4] bg-[#F5F2FF] px-3 py-2.5">
-          <KanaAvatar mood="Thinking" size="sm" />
+        <div className="mt-3 flex items-center gap-3.5 rounded-xl border border-[#C9BDF4] bg-[#F5F2FF] px-3.5 py-3">
+          <KanaPortrait
+            mood="Thinking"
+            size="md"
+            caption={`Kana (Thinking) — Reviewing ${ticker}`}
+            onInspect={onOpenLightbox}
+          />
           <div className="text-xs">
-            <p className="font-medium text-[#49378F]">
+            <p className="font-semibold text-[#49378F]">
               Kana is checking the chart against your last 3 logs and the book library...
             </p>
-            <p className="font-mono-num text-[11px] text-[#6B5AA8]">
+            <p className="font-mono-num mt-0.5 text-[11px] text-[#6B5AA8]">
               Model: {model}
             </p>
           </div>

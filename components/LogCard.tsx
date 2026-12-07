@@ -20,11 +20,12 @@ import {
 import { formatTokenCount, formatUsdCost } from "@/lib/pricing";
 import {
   OUTCOME_TAGS,
+  type KanaMood,
   type LogChatMeta,
   type LogEntry,
   type OutcomeTag,
 } from "@/lib/types";
-import { KanaAvatar, KanaMoodBadge } from "./KanaAvatar";
+import { KANA_MOOD_STYLES, KanaMoodBadge, KanaPortrait } from "./KanaAvatar";
 import { LogChatDrawer } from "./LogChatDrawer";
 
 interface LogCardProps {
@@ -41,6 +42,7 @@ interface LogCardProps {
   ) => Promise<void>;
   onDeleteLog: (logId: number) => Promise<void>;
   onChatMetaChange: (logId: number, meta: LogChatMeta) => void;
+  onChatActivityChange?: (sending: boolean, mood: KanaMood | null) => void;
 }
 
 function getGradeBadgeStyle(grade: string): string {
@@ -102,8 +104,12 @@ export function LogCard({
   onUpdateOutcome,
   onDeleteLog,
   onChatMetaChange,
+  onChatActivityChange,
 }: LogCardProps) {
   const analysis = log.ai_analysis;
+  const moodStyle = analysis
+    ? (KANA_MOOD_STYLES[analysis.kana_mood] ?? KANA_MOOD_STYLES["Taking Notes"])
+    : null;
   const screenshotUrl = `/api/screenshots/${encodeURIComponent(log.screenshot_path)}`;
 
   const totalTokens =
@@ -320,7 +326,6 @@ export function LogCard({
 
           {analysis && (
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <KanaMoodBadge mood={analysis.kana_mood} />
               <span className="rounded-md border border-[#D5DCC4] bg-[#F4F6EE] px-2.5 py-1 text-xs font-medium text-[#3B4633]">
                 {analysis.market_stage}
               </span>
@@ -346,6 +351,37 @@ export function LogCard({
       {/* Structured Kana Analysis */}
       {analysis ? (
         <div className="space-y-4 p-4">
+          {/* Kana Reaction & Coach Warning Banner */}
+          <div
+            className={`flex flex-col gap-3.5 rounded-xl border p-3.5 sm:flex-row sm:items-center ${
+              moodStyle?.callout ?? "border-[#D4E1EE] bg-[#F6FAFE]"
+            }`}
+          >
+            <KanaPortrait
+              mood={analysis.kana_mood}
+              size="lg"
+              caption={`Kana (${analysis.kana_mood}) — ${ticker}`}
+              onInspect={onOpenLightbox}
+              className="mx-auto sm:mx-0"
+            />
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <KanaMoodBadge mood={analysis.kana_mood} />
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#BD242D]">
+                  <ShieldAlert className="h-3.5 w-3.5" />
+                  <span>Coach Warning</span>
+                </span>
+              </div>
+              <p
+                className={`text-xs leading-relaxed sm:text-[13px] ${
+                  moodStyle?.warningText ?? "text-[#2A3347]"
+                }`}
+              >
+                {analysis.coach_warning}
+              </p>
+            </div>
+          </div>
+
           {/* Key Levels Bar */}
           <div className="grid gap-2.5 sm:grid-cols-3">
             <div className="rounded-lg border border-[#F4D092] bg-[#FFF8EB] px-3 py-2">
@@ -426,20 +462,6 @@ export function LogCard({
             <p className="mt-1 text-xs leading-relaxed text-[#2A3347]">
               {analysis.study_note}
             </p>
-          </div>
-
-          {/* Coach Warning Callout */}
-          <div className="flex items-start gap-3 rounded-lg border border-[#F4B4BA] bg-[#FFF2F3] px-3.5 py-3">
-            <KanaAvatar mood={analysis.kana_mood} size="sm" className="mt-0.5" />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#BD242D]">
-                <ShieldAlert className="h-3.5 w-3.5" />
-                <span>Coach Warning</span>
-              </div>
-              <p className="mt-1 text-xs leading-relaxed text-[#6E1A21]">
-                {analysis.coach_warning}
-              </p>
-            </div>
           </div>
         </div>
       ) : (
@@ -558,6 +580,8 @@ export function LogCard({
             isOpen={chatOpen}
             onClose={() => setChatOpen(false)}
             onChatMetaChange={onChatMetaChange}
+            onOpenLightbox={onOpenLightbox}
+            onChatActivityChange={onChatActivityChange}
           />
         </div>
       )}

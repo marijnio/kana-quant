@@ -1,9 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { BookOpen, Plus, X } from "lucide-react";
+import { BookOpen, Expand, Plus, X } from "lucide-react";
 import { STOCK_STATUSES, type StockStatus, type StockWithMeta } from "@/lib/types";
-import { KanaAvatar } from "./KanaAvatar";
 
 export type StatusFilter = "All" | StockStatus;
 
@@ -18,6 +17,7 @@ interface StockSidebarProps {
   onChangeFilter: (filter: StatusFilter) => void;
   onAddStock: (ticker: string) => Promise<void>;
   onOpenBooks: () => void;
+  onInspectKana?: (src: string, caption: string) => void;
 }
 
 const STATUS_BADGE_STYLE: Record<StockStatus, string> = {
@@ -46,6 +46,7 @@ export function StockSidebar({
   onChangeFilter,
   onAddStock,
   onOpenBooks,
+  onInspectKana,
 }: StockSidebarProps) {
   const [tickerInput, setTickerInput] = useState("");
   const [adding, setAdding] = useState(false);
@@ -82,19 +83,48 @@ export function StockSidebar({
 
   const sidebarBody = (
     <aside className="flex h-full w-[260px] shrink-0 flex-col border-r border-[#D5E1EE] bg-[#FCFDFB]">
+      {/* Static Kana Hero Banner */}
+      {onInspectKana ? (
+        <button
+          type="button"
+          onClick={() =>
+            onInspectKana("/kana/kana-sidebar-hero.png", "Kana — Execution Desk")
+          }
+          className="group relative block w-full shrink-0 cursor-zoom-in overflow-hidden border-b border-[#B8DCF2] bg-[#D7EFFD]"
+          title="Inspect Kana — Execution Desk"
+          aria-label="Inspect Kana hero illustration"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/kana/kana-sidebar-hero.png"
+            alt="Kana — Execution Coach"
+            className="aspect-[16/10] w-full object-cover object-top transition duration-300 group-hover:scale-[1.02]"
+          />
+          <span className="pointer-events-none absolute right-2 bottom-2 inline-flex items-center justify-center rounded-md border border-white/25 bg-slate-900/75 p-1 text-white opacity-0 shadow-xs backdrop-blur-xs transition group-hover:opacity-100">
+            <Expand className="h-3 w-3" />
+          </span>
+        </button>
+      ) : (
+        <div className="relative block w-full shrink-0 overflow-hidden border-b border-[#B8DCF2] bg-[#D7EFFD]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/kana/kana-sidebar-hero.png"
+            alt="Kana — Execution Coach"
+            className="aspect-[16/10] w-full object-cover object-top"
+          />
+        </div>
+      )}
+
       {/* Brand header */}
       <div className="flex items-center justify-between border-b border-[#C22F30] bg-[#DC3B3B] px-3.5 py-3 text-white">
-        <div className="flex items-center gap-2.5">
-          <KanaAvatar mood="Sharp & Ready" size="sm" ringClassName="ring-white/90" />
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-sm font-bold tracking-wider text-white">KANA</span>
-              <span className="rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                DESK
-              </span>
-            </div>
-            <p className="text-[11px] text-red-100">Execution Coach</p>
+        <div>
+          <div className="flex items-center gap-1.5">
+            <span className="text-sm font-bold tracking-wider text-white">KANA</span>
+            <span className="rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+              DESK
+            </span>
           </div>
+          <p className="text-[11px] text-red-100">Execution Coach</p>
         </div>
         <div className="flex items-center gap-1.5">
           <button
@@ -168,7 +198,7 @@ export function StockSidebar({
       </div>
 
       {/* Ticker list */}
-      <div className="flex-1 overflow-y-auto p-2">
+      <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {filteredStocks.length === 0 ? (
           <div className="rounded-lg border border-dashed border-[#CBD7E6] bg-[#F8FBFE] px-3 py-6 text-center">
             <p className="text-xs font-medium text-[#5A6A82]">

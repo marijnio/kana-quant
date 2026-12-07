@@ -14,6 +14,7 @@ import type {
 } from "@/lib/types";
 import { BookLibraryModal } from "./BookLibraryModal";
 import { ImageLightbox } from "./ImageLightbox";
+import { KanaPortrait } from "./KanaAvatar";
 import { LogCard } from "./LogCard";
 import { NewLogComposer } from "./NewLogComposer";
 import { StockHeader } from "./StockHeader";
@@ -144,6 +145,10 @@ export function KanaWorkspace() {
     }
   }
 
+  const handleOpenLightbox = useCallback((src: string, caption: string) => {
+    setLightbox({ src, caption });
+  }, []);
+
   function handleLogCreated(newLog: LogEntry) {
     setLogs((prev) => [newLog, ...prev]);
     void fetchStocks();
@@ -204,6 +209,7 @@ export function KanaWorkspace() {
         onChangeFilter={setStatusFilter}
         onAddStock={handleAddStock}
         onOpenBooks={() => setBooksModalOpen(true)}
+        onInspectKana={handleOpenLightbox}
       />
 
       {/* Main Workspace */}
@@ -315,6 +321,7 @@ export function KanaWorkspace() {
                   ticker={selectedStock.ticker}
                   lightboxOpen={Boolean(lightbox)}
                   onLogCreated={handleLogCreated}
+                  onOpenLightbox={handleOpenLightbox}
                 />
 
                 {/* Timeline Feed */}
@@ -341,17 +348,26 @@ export function KanaWorkspace() {
                       Loading {selectedStock.ticker} logs...
                     </div>
                   ) : logs.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-[#BDD0E4] bg-white/80 px-4 py-10 text-center">
-                      <p className="text-sm font-medium text-[#28354A]">
-                        No chart check-ins yet for {selectedStock.ticker}
-                      </p>
-                      <p className="mt-1 text-xs text-[#687891]">
-                        Copy a chart in TradingView Pro and press{" "}
-                        <kbd className="font-mono-num rounded border border-[#CBD7E6] bg-[#F3F7FB] px-1.5 py-0.5 text-[10px] text-[#28354A] shadow-[0_1px_0_#CBD7E6]">
-                          Cmd/Ctrl+V
-                        </kbd>{" "}
-                        to log your first snapshot.
-                      </p>
+                    <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-[#BDD0E4] bg-white/85 px-5 py-8 text-center sm:flex-row sm:justify-center sm:text-left">
+                      <KanaPortrait
+                        mood="Sharp & Ready"
+                        size="lg"
+                        caption={`Kana (Sharp & Ready) — Ready for ${selectedStock.ticker}`}
+                        onInspect={handleOpenLightbox}
+                      />
+                      <div className="max-w-md">
+                        <p className="text-sm font-semibold text-[#1E2638]">
+                          No chart check-ins yet for {selectedStock.ticker}
+                        </p>
+                        <p className="mt-1 text-xs leading-relaxed text-[#5D6E87]">
+                          Copy a chart in TradingView Pro and press{" "}
+                          <kbd className="font-mono-num rounded border border-[#CBD7E6] bg-[#F3F7FB] px-1.5 py-0.5 text-[10px] text-[#28354A] shadow-[0_1px_0_#CBD7E6]">
+                            Cmd/Ctrl+V
+                          </kbd>{" "}
+                          to log your first snapshot. Kana will review your trade location,
+                          volume, and key levels right here.
+                        </p>
+                      </div>
                     </div>
                   ) : (
                     <div className="space-y-4">
@@ -360,7 +376,7 @@ export function KanaWorkspace() {
                           key={log.id}
                           log={log}
                           ticker={selectedStock.ticker}
-                          onOpenLightbox={(src, caption) => setLightbox({ src, caption })}
+                          onOpenLightbox={handleOpenLightbox}
                           onUpdateOutcome={handleUpdateOutcome}
                           onDeleteLog={handleDeleteLog}
                           onChatMetaChange={handleChatMetaChange}
