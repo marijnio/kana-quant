@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { createStock, listStocks } from "@/lib/db";
+import { createStock, getStockById, listStocks } from "@/lib/db";
+import { ensureTickerLogoCached } from "@/lib/tradingview-logos";
 import { STOCK_STATUSES, type StockStatus } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -54,7 +55,14 @@ export async function POST(request: Request) {
       stop_loss,
     });
 
-    return NextResponse.json({ stock }, { status: 201 });
+    try {
+      await ensureTickerLogoCached(stock.ticker, { timeoutMs: 3500 });
+    } catch {
+      // Non-fatal: UI will fall back to monogram if offline or logo unavailable
+    }
+
+    const hydrated = getStockById(stock.id) ?? stock;
+    return NextResponse.json({ stock: hydrated }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to create stock.";
     if (message.includes("UNIQUE constraint failed")) {

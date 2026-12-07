@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { BookOpen, Expand, Plus, X } from "lucide-react";
 import { STOCK_STATUSES, type StockStatus, type StockWithMeta } from "@/lib/types";
+import { TickerLogo } from "./TickerLogo";
 
 export type StatusFilter = "All" | StockStatus;
 
@@ -231,19 +232,24 @@ export function StockSidebar({
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono-num text-sm font-bold tracking-wide text-[#1E2638]">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <TickerLogo
+                          ticker={stock.ticker}
+                          companyName={stock.company_name}
+                          size="sm"
+                        />
+                        <span className="font-mono-num truncate text-sm font-bold tracking-wide text-[#1E2638]">
                           {stock.ticker}
                         </span>
                         {gradeDot && (
                           <span
-                            className={`h-2 w-2 rounded-full ${gradeDot}`}
+                            className={`h-2 w-2 shrink-0 rounded-full ${gradeDot}`}
                             title={`Latest grade: ${stock.latest_grade}`}
                           />
                         )}
                       </div>
                       <span
-                        className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${
+                        className={`shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-medium ${
                           STATUS_BADGE_STYLE[stock.status]
                         }`}
                       >

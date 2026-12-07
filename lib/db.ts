@@ -17,6 +17,7 @@ import type {
 const DATA_DIR = path.join(process.cwd(), "data");
 const DB_PATH = path.join(DATA_DIR, "journal.db");
 const SCREENSHOTS_DIR = path.join(DATA_DIR, "screenshots");
+const LOGOS_DIR = path.join(DATA_DIR, "logos");
 
 const TICKER_REGEX = /^[A-Z0-9._^-]{1,16}$/;
 
@@ -26,6 +27,13 @@ type GlobalWithSqlite = typeof globalThis & {
 
 let usageColumnsChecked = false;
 let chatSchemaChecked = false;
+let stockLogoColumnsChecked = false;
+
+const STOCK_LOGO_COLUMNS: ReadonlyArray<{ name: string; sqlType: string }> = [
+  { name: "logo_id", sqlType: "TEXT" },
+  { name: "company_name", sqlType: "TEXT" },
+  { name: "logo_checked_at", sqlType: "DATETIME" },
+];
 
 const LOG_USAGE_COLUMNS: ReadonlyArray<{ name: string; sqlType: string }> = [
   { name: "input_tokens", sqlType: "INTEGER" },
@@ -71,9 +79,23 @@ function ensureChatSchema(db: Database.Database): void {
   `);
 }
 
+function ensureStockLogoColumns(db: Database.Database): void {
+  const existingCols = new Set(
+    (db.prepare("PRAGMA table_info(stocks)").all() as Array<{ name: string }>).map(
+      (col) => col.name
+    )
+  );
+  for (const col of STOCK_LOGO_COLUMNS) {
+    if (!existingCols.has(col.name)) {
+      db.exec(`ALTER TABLE stocks ADD COLUMN ${col.name} ${col.sqlType};`);
+    }
+  }
+}
+
 function ensureDataDirs(): void {
   fs.mkdirSync(DATA_DIR, { recursive: true });
   fs.mkdirSync(SCREENSHOTS_DIR, { recursive: true });
+  fs.mkdirSync(LOGOS_DIR, { recursive: true });
 }
 
 function initSchema(db: Database.Database): void {
@@ -85,6 +107,9 @@ function initSchema(db: Database.Database): void {
       shares REAL,
       entry_price REAL,
       stop_loss REAL,
+      logo_id TEXT,
+      company_name TEXT,
+      logo_checked_at DATETIME,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
@@ -112,6 +137,7 @@ function initSchema(db: Database.Database): void {
     CREATE INDEX IF NOT EXISTS idx_log_entries_stock_created
       ON log_entries (stock_id, created_at DESC, id DESC);
   `);
+  ensureStockLogoColumns(db);
   ensureLogUsageColumns(db);
   ensureChatSchema(db);
 }
@@ -120,6 +146,10 @@ export function getDb(): Database.Database {
   const g = globalThis as GlobalWithSqlite;
   if (g.__kanaSqliteDb) {
     ensureDataDirs();
+    if (!stockLogoColumnsChecked) {
+      ensureStockLogoColumns(g.__kanaSqliteDb);
+      stockLogoColumnsChecked = true;
+    }
     if (!usageColumnsChecked) {
       ensureLogUsageColumns(g.__kanaSqliteDb);
       usageColumnsChecked = true;
@@ -136,6 +166,7 @@ export function getDb(): Database.Database {
   db.pragma("journal_mode = WAL");
   db.pragma("foreign_keys = ON");
   initSchema(db);
+  stockLogoColumnsChecked = true;
   usageColumnsChecked = true;
   chatSchemaChecked = true;
   g.__kanaSqliteDb = db;
@@ -145,6 +176,11 @@ export function getDb(): Database.Database {
 export function getScreenshotsDir(): string {
   ensureDataDirs();
   return SCREENSHOTS_DIR;
+}
+
+export function getLogosDir(): string {
+  ensureDataDirs();
+  return LOGOS_DIR;
 }
 
 function formatPrice(value: number): string {
@@ -281,6 +317,9 @@ export function listStocks(status?: string): StockWithMeta[] {
       shares: row.shares,
       entry_price: row.entry_price,
       stop_loss: row.stop_loss,
+      logo_id: row.logo_id ?? null,
+      company_name: row.company_name ?? null,
+      logo_checked_at: row.logo_checked_at ?? null,
       created_at: row.created_at,
       updated_at: row.updated_at,
       log_count: row.log_count,
@@ -292,10 +331,50 @@ export function listStocks(status?: string): StockWithMeta[] {
   });
 }
 
+function hydrateStockRow(row: Stock): Stock {
+  return {
+    ...row,
+    logo_id: row.logo_id ?? null,
+    company_name: row.company_name ?? null,
+    logo_checked_at: row.logo_checked_at ?? null,
+  };
+}
+
 export function getStockById(id: number): Stock | null {
   const db = getDb();
   const row = db.prepare("SELECT * FROM stocks WHERE id = ?").get(id) as Stock | undefined;
-  return row ?? null;
+  return row ? hydrateStockRow(row) : null;
+}
+
+export function getStockByTicker(ticker: string): Stock | null {
+  const db = getDb();
+  const normalized = ticker.trim().toUpperCase();
+  const row = db.prepare("SELECT * FROM stocks WHERE ticker = ?").get(normalized) as
+    | Stock
+    | undefined;
+  return row ? hydrateStockRow(row) : null;
+}
+
+export function updateStockLogoMeta(
+  ticker: string,
+  meta: { logo_id: string | null; company_name?: string | null }
+): void {
+  const db = getDb();
+  const normalized = ticker.trim().toUpperCase();
+  if (meta.company_name === undefined) {
+    db.prepare(
+      `UPDATE stocks
+       SET logo_id = ?, logo_checked_at = CURRENT_TIMESTAMP
+       WHERE ticker = ?`
+    ).run(meta.logo_id, normalized);
+    return;
+  }
+
+  db.prepare(
+    `UPDATE stocks
+     SET logo_id = ?, company_name = ?, logo_checked_at = CURRENT_TIMESTAMP
+     WHERE ticker = ?`
+  ).run(meta.logo_id, meta.company_name, normalized);
 }
 
 export function normalizeAndValidateTicker(rawTicker: string): string {

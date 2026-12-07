@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Check, Save, Trash2 } from "lucide-react";
 import { STOCK_STATUSES, type Stock, type StockStatus } from "@/lib/types";
+import { TickerLogo } from "./TickerLogo";
 
 interface StockHeaderProps {
   stock: Stock;
@@ -106,6 +107,11 @@ export function StockHeader({ stock, onUpdateStock, onDeleteStock }: StockHeader
         className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between"
       >
         <div className="flex flex-wrap items-center gap-3">
+          <TickerLogo
+            ticker={stock.ticker}
+            companyName={stock.company_name}
+            size="lg"
+          />
           <div>
             <div className="flex items-center gap-2.5">
               <h1 className="font-mono-num text-xl font-bold tracking-tight text-[#1E2638]">
@@ -123,6 +129,14 @@ export function StockHeader({ stock, onUpdateStock, onDeleteStock }: StockHeader
                   </option>
                 ))}
               </select>
+              {stock.company_name && (
+                <span
+                  className="hidden max-w-[240px] truncate text-xs font-normal text-[#687891] sm:inline"
+                  title={stock.company_name}
+                >
+                  {stock.company_name}
+                </span>
+              )}
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[#687891]">
               {stopPct !== null && (

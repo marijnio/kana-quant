@@ -19,6 +19,7 @@ import { LogCard } from "./LogCard";
 import { NewLogComposer } from "./NewLogComposer";
 import { StockHeader } from "./StockHeader";
 import { StockSidebar, type StatusFilter } from "./StockSidebar";
+import { TickerLogo } from "./TickerLogo";
 
 export function KanaWorkspace() {
   const [stocks, setStocks] = useState<StockWithMeta[]>([]);
@@ -222,6 +223,13 @@ export function KanaWorkspace() {
             className="inline-flex items-center gap-2 rounded-md border border-[#CFDCEB] bg-[#F8FBFE] px-2.5 py-1.5 text-xs font-medium text-[#1E2638]"
           >
             <Menu className="h-4 w-4" />
+            {selectedStock && (
+              <TickerLogo
+                ticker={selectedStock.ticker}
+                companyName={selectedStock.company_name}
+                size="xs"
+              />
+            )}
             <span>{selectedStock ? selectedStock.ticker : "Watchlist"}</span>
           </button>
 
