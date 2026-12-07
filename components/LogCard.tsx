@@ -5,10 +5,12 @@ import {
   AlertOctagon,
   BookOpen,
   Check,
+  ChevronDown,
   Clock,
   Edit3,
   Expand,
   GitCompare,
+  MessageSquare,
   ShieldAlert,
   Target,
   Trash2,
@@ -16,11 +18,18 @@ import {
   Volume2,
 } from "lucide-react";
 import { formatTokenCount, formatUsdCost } from "@/lib/pricing";
-import { OUTCOME_TAGS, type LogEntry, type OutcomeTag } from "@/lib/types";
+import {
+  OUTCOME_TAGS,
+  type LogChatMeta,
+  type LogEntry,
+  type OutcomeTag,
+} from "@/lib/types";
 import { KanaAvatar, KanaMoodBadge } from "./KanaAvatar";
+import { LogChatDrawer } from "./LogChatDrawer";
 
 interface LogCardProps {
   log: LogEntry;
+  ticker: string;
   onOpenLightbox: (src: string, caption: string) => void;
   onUpdateOutcome: (
     logId: number,
@@ -31,6 +40,7 @@ interface LogCardProps {
     }
   ) => Promise<void>;
   onDeleteLog: (logId: number) => Promise<void>;
+  onChatMetaChange: (logId: number, meta: LogChatMeta) => void;
 }
 
 function getGradeBadgeStyle(grade: string): string {
@@ -87,9 +97,11 @@ function formatTimestamp(raw: string): string {
 
 export function LogCard({
   log,
+  ticker,
   onOpenLightbox,
   onUpdateOutcome,
   onDeleteLog,
+  onChatMetaChange,
 }: LogCardProps) {
   const analysis = log.ai_analysis;
   const screenshotUrl = `/api/screenshots/${encodeURIComponent(log.screenshot_path)}`;
@@ -99,10 +111,21 @@ export function LogCard({
       ? log.input_tokens + log.output_tokens + (log.thoughts_tokens ?? 0)
       : null;
 
+  const combinedCostUsd =
+    log.estimated_cost_usd !== null || log.chat_cost_usd !== null
+      ? Number(((log.estimated_cost_usd ?? 0) + (log.chat_cost_usd ?? 0)).toFixed(6))
+      : null;
+
   const costTooltip =
-    log.estimated_cost_usd !== null
+    combinedCostUsd !== null
       ? [
           "Estimated API cost (standard Gemini rates)",
+          log.estimated_cost_usd !== null
+            ? `Log: ${formatUsdCost(log.estimated_cost_usd)}`
+            : null,
+          log.chat_cost_usd !== null
+            ? `Chat: ${formatUsdCost(log.chat_cost_usd)}`
+            : null,
           log.input_tokens !== null
             ? `In: ${log.input_tokens.toLocaleString()}${
                 log.cached_input_tokens && log.cached_input_tokens > 0
@@ -129,6 +152,18 @@ export function LogCard({
   const [postNote, setPostNote] = useState<string>(log.post_analysis_note ?? "");
   const [savingOutcome, setSavingOutcome] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [hasOpenedChat, setHasOpenedChat] = useState(false);
+
+  function toggleChat() {
+    setChatOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        setHasOpenedChat(true);
+      }
+      return next;
+    });
+  }
 
   async function handleSaveOutcome(e: FormEvent) {
     e.preventDefault();
@@ -180,12 +215,12 @@ export function LogCard({
             {log.model_used}
           </span>
 
-          {log.estimated_cost_usd !== null && (
+          {combinedCostUsd !== null && (
             <span
               title={costTooltip}
               className="font-mono-num rounded border border-[#D4E3D8] bg-[#F3FAF5] px-2 py-0.5 text-[10px] font-medium text-[#1D6B44]"
             >
-              {formatUsdCost(log.estimated_cost_usd)}
+              {formatUsdCost(combinedCostUsd)}
               {totalTokens !== null && (
                 <span className="opacity-75"> · {formatTokenCount(totalTokens)} tok</span>
               )}
@@ -207,6 +242,23 @@ export function LogCard({
         </div>
 
         <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={toggleChat}
+            className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition ${
+              chatOpen || log.chat_message_count > 0
+                ? "border-[#7CC2EC] bg-[#E8F5FE] text-[#135D8A] hover:bg-[#D9EEFC]"
+                : "border-[#CFDCEB] bg-white text-[#3B4C63] hover:border-[#7CC2EC] hover:bg-[#EEF7FE] hover:text-[#145F8D]"
+            }`}
+          >
+            <MessageSquare className="h-3 w-3" />
+            <span>
+              {log.chat_message_count > 0
+                ? `Chat (${log.chat_message_count})`
+                : "Ask Kana"}
+            </span>
+          </button>
+
           <button
             type="button"
             onClick={() => setEditingOutcome((v) => !v)}
@@ -459,6 +511,54 @@ export function LogCard({
               />
             </form>
           )}
+        </div>
+      )}
+
+      {/* Compact Follow-up Chat Toggle Strip (when collapsed) */}
+      {!chatOpen && (
+        <button
+          type="button"
+          onClick={toggleChat}
+          className="flex w-full items-center justify-between border-t border-[#E2EAF2] bg-[#F8FBFE] px-4 py-2 text-left text-xs transition hover:bg-[#EDF6FD]"
+        >
+          <span className="inline-flex items-center gap-2 text-[#465A75]">
+            <MessageSquare className="h-3.5 w-3.5 text-[#1E88C7]" />
+            {log.chat_message_count > 0 ? (
+              <span>
+                <strong className="font-semibold text-[#135D8A]">
+                  Follow-up thread
+                </strong>{" "}
+                · {log.chat_message_count}{" "}
+                {log.chat_message_count === 1 ? "message" : "messages"}
+                {log.chat_cost_usd !== null && (
+                  <span className="font-mono-num text-[11px] text-[#1D6B44]">
+                    {" "}
+                    ({formatUsdCost(log.chat_cost_usd)})
+                  </span>
+                )}
+              </span>
+            ) : (
+              <span>Have a question about this setup? Ask Kana...</span>
+            )}
+          </span>
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#135D8A]">
+            <span>{log.chat_message_count > 0 ? "Continue" : "Open"}</span>
+            <ChevronDown className="h-3.5 w-3.5" />
+          </span>
+        </button>
+      )}
+
+      {/* Inline Collapsible Follow-up Chat Drawer */}
+      {hasOpenedChat && (
+        <div className={chatOpen ? "block border-t border-[#D8E5F2]" : "hidden"}>
+          <LogChatDrawer
+            logId={log.id}
+            ticker={ticker}
+            initialMood={analysis?.kana_mood ?? "Taking Notes"}
+            isOpen={chatOpen}
+            onClose={() => setChatOpen(false)}
+            onChatMetaChange={onChatMetaChange}
+          />
         </div>
       )}
     </article>

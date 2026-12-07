@@ -89,6 +89,28 @@ export interface KanaUsageMetrics {
   estimated_cost_usd: number | null;
 }
 
+export type ChatRole = "user" | "assistant";
+
+export interface LogChatMessage {
+  id: number;
+  log_id: number;
+  role: ChatRole;
+  content: string;
+  kana_mood: KanaMood | null;
+  model_used: KanaModel | string | null;
+  input_tokens: number | null;
+  cached_input_tokens: number | null;
+  output_tokens: number | null;
+  thoughts_tokens: number | null;
+  estimated_cost_usd: number | null;
+  created_at: string;
+}
+
+export interface LogChatMeta {
+  chat_message_count: number;
+  chat_cost_usd: number | null;
+}
+
 export interface LogEntry {
   id: number;
   stock_id: number;
@@ -103,6 +125,8 @@ export interface LogEntry {
   output_tokens: number | null;
   thoughts_tokens: number | null;
   estimated_cost_usd: number | null;
+  chat_message_count: number;
+  chat_cost_usd: number | null;
   outcome_tag: OutcomeTag | null;
   r_multiple: number | null;
   post_analysis_note: string | null;

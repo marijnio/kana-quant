@@ -1,4 +1,4 @@
-import { GoogleGenAI, Type, type Schema } from "@google/genai";
+import { GoogleGenAI, Type, type Content, type Part, type Schema } from "@google/genai";
 import { buildBookContextForPrompt } from "./books";
 import { calculateGeminiCostUsd } from "./pricing";
 import {
@@ -8,7 +8,9 @@ import {
   TRADE_LOCATION_GRADES,
   type KanaAnalysis,
   type KanaModel,
+  type KanaMood,
   type KanaUsageMetrics,
+  type LogChatMessage,
   type LogEntry,
 } from "./types";
 
@@ -290,37 +292,12 @@ export async function analyzeChartWithKana(params: {
     }
 
     const analysis = validateKanaAnalysis(parsed);
-    const meta = response.usageMetadata;
-    const inputTokens =
-      typeof meta?.promptTokenCount === "number" ? meta.promptTokenCount : null;
-    const cachedInputTokens =
-      typeof meta?.cachedContentTokenCount === "number"
-        ? meta.cachedContentTokenCount
-        : null;
-    const outputTokens =
-      typeof meta?.candidatesTokenCount === "number" ? meta.candidatesTokenCount : null;
-    const thoughtsTokens =
-      typeof meta?.thoughtsTokenCount === "number" ? meta.thoughtsTokenCount : null;
-    const estimatedCostUsd =
-      inputTokens !== null && outputTokens !== null
-        ? calculateGeminiCostUsd(params.model, {
-            inputTokens,
-            cachedInputTokens,
-            outputTokens,
-            thoughtsTokens,
-          })
-        : null;
+    const usage = extractUsageMetrics(params.model, response.usageMetadata);
 
     return {
       analysis,
       rawJson: JSON.stringify(analysis),
-      usage: {
-        input_tokens: inputTokens,
-        cached_input_tokens: cachedInputTokens,
-        output_tokens: outputTokens,
-        thoughts_tokens: thoughtsTokens,
-        estimated_cost_usd: estimatedCostUsd,
-      },
+      usage,
     };
   } catch (error) {
     if (error instanceof MissingApiKeyError || error instanceof GeminiAnalysisError) {
@@ -328,5 +305,255 @@ export async function analyzeChartWithKana(params: {
     }
     const message = error instanceof Error ? error.message : "Unknown Gemini API failure.";
     throw new GeminiAnalysisError(`Gemini API request failed: ${message}`);
+  }
+}
+
+function extractUsageMetrics(
+  model: KanaModel,
+  meta:
+    | {
+        promptTokenCount?: number;
+        cachedContentTokenCount?: number;
+        candidatesTokenCount?: number;
+        thoughtsTokenCount?: number;
+      }
+    | undefined
+): KanaUsageMetrics {
+  const inputTokens =
+    typeof meta?.promptTokenCount === "number" ? meta.promptTokenCount : null;
+  const cachedInputTokens =
+    typeof meta?.cachedContentTokenCount === "number"
+      ? meta.cachedContentTokenCount
+      : null;
+  const outputTokens =
+    typeof meta?.candidatesTokenCount === "number" ? meta.candidatesTokenCount : null;
+  const thoughtsTokens =
+    typeof meta?.thoughtsTokenCount === "number" ? meta.thoughtsTokenCount : null;
+  const estimatedCostUsd =
+    inputTokens !== null && outputTokens !== null
+      ? calculateGeminiCostUsd(model, {
+          inputTokens,
+          cachedInputTokens,
+          outputTokens,
+          thoughtsTokens,
+        })
+      : null;
+
+  return {
+    input_tokens: inputTokens,
+    cached_input_tokens: cachedInputTokens,
+    output_tokens: outputTokens,
+    thoughts_tokens: thoughtsTokens,
+    estimated_cost_usd: estimatedCostUsd,
+  };
+}
+
+export const KANA_CHAT_SYSTEM_INSTRUCTION = `${KANA_SYSTEM_INSTRUCTION}
+
+### FOLLOW-UP CHAT MODE
+- You are now in a direct, multi-turn follow-up discussion with the user about this specific logged chart and your structured review above.
+- Answer the user's question directly, concisely, and candidly without re-summarizing the entire initial report unless specifically asked.
+- Anchor your explanations to exact price levels, candle/volume evidence visible on the attached chart screenshot, and specific principles or authors from our /sources/ library.
+- Choose \`kana_mood\` honestly to reflect your reaction to the user's question (e.g., 'Wide-Eyed Warning' if they propose chasing or widening a stop, 'Skeptical' if they rationalize weak volume or poor location, 'Sharp & Ready' for crisp execution planning, or 'Taking Notes' for thoughtful study questions).
+- Format \`reply\` cleanly using short paragraphs, concise bullet lists (\`- \` or \`1. \`), and **bold** or \`code\` spans for key prices and concepts.`;
+
+export const KANA_CHAT_RESPONSE_SCHEMA: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    kana_mood: {
+      type: Type.STRING,
+      enum: [...KANA_MOODS],
+    },
+    reply: {
+      type: Type.STRING,
+      description:
+        "Kana's concise, candid conversational response to the user's follow-up question, anchored to chart evidence and the /sources/ library.",
+    },
+  },
+  required: ["kana_mood", "reply"],
+};
+
+export function formatKanaAnalysisForChat(
+  analysis: KanaAnalysis | null,
+  rawJson: string
+): string {
+  if (!analysis) {
+    return rawJson;
+  }
+
+  return [
+    `Mood: ${analysis.kana_mood} | Stage: ${analysis.market_stage}`,
+    `Trade Location Grade: ${analysis.trade_location_grade} | Timing Verdict: ${analysis.timing_verdict}`,
+    `Key Levels: Resistance=${analysis.key_levels.resistance} | Support/Value=${analysis.key_levels.support_or_value} | Hard Invalidation=${analysis.key_levels.hard_invalidation}`,
+    `Trend & AVWAP: ${analysis.trend_and_avwap_read}`,
+    `Volume & VSA: ${analysis.volume_and_vsa_read}`,
+    `Continuity Update: ${analysis.continuity_update}`,
+    `If/Then Plan: ${analysis.if_then_plan}`,
+    `Study Note: ${analysis.study_note}`,
+    `Coach Warning: ${analysis.coach_warning}`,
+  ].join("\n");
+}
+
+function extractMatchedBookSectionsForQuestion(question: string): string {
+  const fullContext = buildBookContextForPrompt(question);
+  if (!fullContext) return "";
+  const marker = "Relevant Book Sections for Current Note:";
+  const idx = fullContext.indexOf(marker);
+  if (idx === -1) return "";
+  return fullContext.slice(idx).replace(marker, "Relevant Book Sections for This Question:");
+}
+
+function validateKanaChatReply(raw: unknown): { kanaMood: KanaMood; reply: string } {
+  if (!raw || typeof raw !== "object") {
+    throw new GeminiAnalysisError("Gemini chat returned a non-object JSON payload.");
+  }
+
+  const record = raw as Record<string, unknown>;
+  const mood = record.kana_mood;
+  const reply = record.reply;
+
+  if (typeof mood !== "string" || !KANA_MOODS.includes(mood as KanaMood)) {
+    throw new GeminiAnalysisError("Gemini chat response had an invalid kana_mood.");
+  }
+  if (typeof reply !== "string" || !reply.trim()) {
+    throw new GeminiAnalysisError("Gemini chat response omitted a reply.");
+  }
+
+  return {
+    kanaMood: mood as KanaMood,
+    reply: reply.trim(),
+  };
+}
+
+export async function chatWithKanaOnLog(params: {
+  imageBase64: string | null;
+  mimeType: string | null;
+  model: KanaModel;
+  ticker: string;
+  positionSnapshot: string;
+  currentPositionSnapshot?: string | null;
+  userNote: string;
+  analysis: KanaAnalysis | null;
+  rawAnalysisJson: string;
+  outcomeSummary?: string | null;
+  previousLogs: LogEntry[];
+  chatHistory: LogChatMessage[];
+  newMessage: string;
+}): Promise<{ reply: string; kanaMood: KanaMood; usage: KanaUsageMetrics }> {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey || apiKey === "your_gemini_api_key_here") {
+    throw new MissingApiKeyError();
+  }
+
+  const ai = new GoogleGenAI({ apiKey });
+
+  // Turn 1: deterministic original chart + log context to preserve prefix caching across turns
+  const turn1Parts: Part[] = [];
+  if (params.imageBase64 && params.mimeType) {
+    turn1Parts.push({
+      inlineData: {
+        mimeType: params.mimeType,
+        data: params.imageBase64,
+      },
+    });
+  }
+  turn1Parts.push({
+    text: buildUserPrompt({
+      ticker: params.ticker,
+      positionSnapshot: params.positionSnapshot,
+      userNote: params.userNote,
+      previousLogs: params.previousLogs,
+    }),
+  });
+
+  // Turn 2: Kana's original structured analysis
+  const contents: Content[] = [
+    { role: "user", parts: turn1Parts },
+    {
+      role: "model",
+      parts: [
+        {
+          text: formatKanaAnalysisForChat(params.analysis, params.rawAnalysisJson),
+        },
+      ],
+    },
+  ];
+
+  // Prior chat turns (capped to last 24 messages to keep context crisp)
+  for (const msg of params.chatHistory.slice(-24)) {
+    contents.push({
+      role: msg.role === "assistant" ? "model" : "user",
+      parts: [{ text: msg.content }],
+    });
+  }
+
+  // Final user turn with optional live state / outcome / newly matched book sections
+  const extraContext: string[] = [];
+  if (
+    params.currentPositionSnapshot &&
+    params.currentPositionSnapshot !== params.positionSnapshot
+  ) {
+    extraContext.push(
+      `[Context update: User's current position for ${params.ticker} is now "${params.currentPositionSnapshot}" (originally logged as "${params.positionSnapshot}").]`
+    );
+  }
+  if (params.outcomeSummary) {
+    extraContext.push(
+      `[Context update: User later tagged this log's outcome as ${params.outcomeSummary}.]`
+    );
+  }
+  const matchedBookSections = extractMatchedBookSectionsForQuestion(params.newMessage);
+  if (matchedBookSections) {
+    extraContext.push(matchedBookSections);
+  }
+
+  const finalQuestionText =
+    extraContext.length > 0
+      ? `${params.newMessage}\n\n${extraContext.join("\n\n")}`
+      : params.newMessage;
+
+  contents.push({
+    role: "user",
+    parts: [{ text: finalQuestionText }],
+  });
+
+  try {
+    const response = await ai.models.generateContent({
+      model: params.model,
+      contents,
+      config: {
+        systemInstruction: KANA_CHAT_SYSTEM_INSTRUCTION,
+        responseMimeType: "application/json",
+        responseSchema: KANA_CHAT_RESPONSE_SCHEMA,
+        temperature: 0.35,
+      },
+    });
+
+    const text = response.text?.trim();
+    if (!text) {
+      throw new GeminiAnalysisError("Gemini returned an empty chat response.");
+    }
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      throw new GeminiAnalysisError("Gemini chat response was not valid JSON.");
+    }
+
+    const { kanaMood, reply } = validateKanaChatReply(parsed);
+    const usage = extractUsageMetrics(params.model, response.usageMetadata);
+
+    return {
+      reply,
+      kanaMood,
+      usage,
+    };
+  } catch (error) {
+    if (error instanceof MissingApiKeyError || error instanceof GeminiAnalysisError) {
+      throw error;
+    }
+    const message = error instanceof Error ? error.message : "Unknown Gemini API failure.";
+    throw new GeminiAnalysisError(`Gemini chat request failed: ${message}`);
   }
 }

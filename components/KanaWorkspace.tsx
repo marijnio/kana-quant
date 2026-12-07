@@ -5,6 +5,7 @@ import { BookOpen, ClipboardPaste, Menu, TrendingUp } from "lucide-react";
 import { formatUsdCost } from "@/lib/pricing";
 import type {
   BookLibraryInfo,
+  LogChatMeta,
   LogEntry,
   OutcomeTag,
   Stock,
@@ -91,10 +92,13 @@ export function KanaWorkspace() {
 
   const selectedStock = stocks.find((s) => s.id === selectedStockId) ?? null;
   const trackedCostTotal = logs.reduce(
-    (sum, entry) => sum + (entry.estimated_cost_usd ?? 0),
+    (sum, entry) =>
+      sum + (entry.estimated_cost_usd ?? 0) + (entry.chat_cost_usd ?? 0),
     0
   );
-  const hasTrackedCost = logs.some((entry) => entry.estimated_cost_usd !== null);
+  const hasTrackedCost = logs.some(
+    (entry) => entry.estimated_cost_usd !== null || entry.chat_cost_usd !== null
+  );
 
   async function handleAddStock(ticker: string) {
     const res = await fetch("/api/stocks", {
@@ -171,6 +175,20 @@ export function KanaWorkspace() {
       setLogs((prev) => prev.filter((item) => item.id !== logId));
       void fetchStocks();
     }
+  }
+
+  function handleChatMetaChange(logId: number, meta: LogChatMeta) {
+    setLogs((prev) =>
+      prev.map((item) =>
+        item.id === logId
+          ? {
+              ...item,
+              chat_message_count: meta.chat_message_count,
+              chat_cost_usd: meta.chat_cost_usd,
+            }
+          : item
+      )
+    );
   }
 
   return (
@@ -341,9 +359,11 @@ export function KanaWorkspace() {
                         <LogCard
                           key={log.id}
                           log={log}
+                          ticker={selectedStock.ticker}
                           onOpenLightbox={(src, caption) => setLightbox({ src, caption })}
                           onUpdateOutcome={handleUpdateOutcome}
                           onDeleteLog={handleDeleteLog}
+                          onChatMetaChange={handleChatMetaChange}
                         />
                       ))}
                     </div>

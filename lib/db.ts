@@ -2,7 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
 import type {
+  ChatRole,
   KanaAnalysis,
+  KanaMood,
+  LogChatMessage,
+  LogChatMeta,
   LogEntry,
   OutcomeTag,
   Stock,
@@ -21,6 +25,7 @@ type GlobalWithSqlite = typeof globalThis & {
 };
 
 let usageColumnsChecked = false;
+let chatSchemaChecked = false;
 
 const LOG_USAGE_COLUMNS: ReadonlyArray<{ name: string; sqlType: string }> = [
   { name: "input_tokens", sqlType: "INTEGER" },
@@ -41,6 +46,29 @@ function ensureLogUsageColumns(db: Database.Database): void {
       db.exec(`ALTER TABLE log_entries ADD COLUMN ${col.name} ${col.sqlType};`);
     }
   }
+}
+
+function ensureChatSchema(db: Database.Database): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS log_chat_messages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      log_id INTEGER NOT NULL,
+      role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+      content TEXT NOT NULL,
+      kana_mood TEXT,
+      model_used TEXT,
+      input_tokens INTEGER,
+      cached_input_tokens INTEGER,
+      output_tokens INTEGER,
+      thoughts_tokens INTEGER,
+      estimated_cost_usd REAL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (log_id) REFERENCES log_entries(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_log_chat_messages_log_created
+      ON log_chat_messages (log_id, created_at ASC, id ASC);
+  `);
 }
 
 function ensureDataDirs(): void {
@@ -85,6 +113,7 @@ function initSchema(db: Database.Database): void {
       ON log_entries (stock_id, created_at DESC, id DESC);
   `);
   ensureLogUsageColumns(db);
+  ensureChatSchema(db);
 }
 
 export function getDb(): Database.Database {
@@ -95,6 +124,10 @@ export function getDb(): Database.Database {
       ensureLogUsageColumns(g.__kanaSqliteDb);
       usageColumnsChecked = true;
     }
+    if (!chatSchemaChecked) {
+      ensureChatSchema(g.__kanaSqliteDb);
+      chatSchemaChecked = true;
+    }
     return g.__kanaSqliteDb;
   }
 
@@ -104,6 +137,7 @@ export function getDb(): Database.Database {
   db.pragma("foreign_keys = ON");
   initSchema(db);
   usageColumnsChecked = true;
+  chatSchemaChecked = true;
   g.__kanaSqliteDb = db;
   return db;
 }
@@ -181,6 +215,8 @@ interface RawLogRow {
   output_tokens: number | null;
   thoughts_tokens: number | null;
   estimated_cost_usd: number | null;
+  chat_message_count: number | null;
+  chat_cost_usd: number | null;
   outcome_tag: OutcomeTag | null;
   r_multiple: number | null;
   post_analysis_note: string | null;
@@ -195,6 +231,11 @@ function hydrateLogRow(row: RawLogRow): LogEntry {
     output_tokens: row.output_tokens ?? null,
     thoughts_tokens: row.thoughts_tokens ?? null,
     estimated_cost_usd: row.estimated_cost_usd ?? null,
+    chat_message_count: Number(row.chat_message_count ?? 0),
+    chat_cost_usd:
+      row.chat_cost_usd !== null && row.chat_cost_usd !== undefined
+        ? Number(Number(row.chat_cost_usd).toFixed(6))
+        : null,
     ai_analysis: parseAiAnalysis(row.ai_response_json),
   };
 }
@@ -354,13 +395,24 @@ export function deleteStock(id: number): boolean {
   return false;
 }
 
+const LOG_SELECT_WITH_CHAT = `
+  SELECT
+    l.*,
+    (SELECT COUNT(*) FROM log_chat_messages m WHERE m.log_id = l.id) AS chat_message_count,
+    (
+      SELECT SUM(m.estimated_cost_usd)
+      FROM log_chat_messages m
+      WHERE m.log_id = l.id AND m.estimated_cost_usd IS NOT NULL
+    ) AS chat_cost_usd
+  FROM log_entries l
+`;
+
 export function getLogsForStock(stockId: number, limit?: number): LogEntry[] {
   const db = getDb();
   const baseSql = `
-    SELECT *
-    FROM log_entries
-    WHERE stock_id = ?
-    ORDER BY created_at DESC, id DESC
+    ${LOG_SELECT_WITH_CHAT}
+    WHERE l.stock_id = ?
+    ORDER BY l.created_at DESC, l.id DESC
   `;
   const rows = (
     typeof limit === "number"
@@ -371,11 +423,31 @@ export function getLogsForStock(stockId: number, limit?: number): LogEntry[] {
   return rows.map(hydrateLogRow);
 }
 
+export function getPreviousLogsBefore(
+  stockId: number,
+  beforeLogId: number,
+  limit = 3
+): LogEntry[] {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `
+      ${LOG_SELECT_WITH_CHAT}
+      WHERE l.stock_id = ? AND l.id < ?
+      ORDER BY l.created_at DESC, l.id DESC
+      LIMIT ?
+    `
+    )
+    .all(stockId, beforeLogId, limit) as RawLogRow[];
+
+  return rows.map(hydrateLogRow);
+}
+
 export function getLogById(id: number): LogEntry | null {
   const db = getDb();
-  const row = db.prepare("SELECT * FROM log_entries WHERE id = ?").get(id) as
-    | RawLogRow
-    | undefined;
+  const row = db
+    .prepare(`${LOG_SELECT_WITH_CHAT} WHERE l.id = ?`)
+    .get(id) as RawLogRow | undefined;
   return row ? hydrateLogRow(row) : null;
 }
 
@@ -470,4 +542,147 @@ export function deleteLogEntry(id: number): boolean {
     return true;
   }
   return false;
+}
+
+interface RawChatMessageRow {
+  id: number;
+  log_id: number;
+  role: ChatRole;
+  content: string;
+  kana_mood: KanaMood | null;
+  model_used: string | null;
+  input_tokens: number | null;
+  cached_input_tokens: number | null;
+  output_tokens: number | null;
+  thoughts_tokens: number | null;
+  estimated_cost_usd: number | null;
+  created_at: string;
+}
+
+function hydrateChatMessageRow(row: RawChatMessageRow): LogChatMessage {
+  return {
+    ...row,
+    kana_mood: row.kana_mood ?? null,
+    model_used: row.model_used ?? null,
+    input_tokens: row.input_tokens ?? null,
+    cached_input_tokens: row.cached_input_tokens ?? null,
+    output_tokens: row.output_tokens ?? null,
+    thoughts_tokens: row.thoughts_tokens ?? null,
+    estimated_cost_usd: row.estimated_cost_usd ?? null,
+  };
+}
+
+export function getChatMessagesForLog(logId: number): LogChatMessage[] {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT *
+       FROM log_chat_messages
+       WHERE log_id = ?
+       ORDER BY created_at ASC, id ASC`
+    )
+    .all(logId) as RawChatMessageRow[];
+
+  return rows.map(hydrateChatMessageRow);
+}
+
+export function getChatMetaForLog(logId: number): LogChatMeta {
+  const db = getDb();
+  const row = db
+    .prepare(
+      `SELECT
+         COUNT(*) AS chat_message_count,
+         SUM(CASE WHEN estimated_cost_usd IS NOT NULL THEN estimated_cost_usd ELSE 0 END) AS chat_cost_sum,
+         COUNT(estimated_cost_usd) AS tracked_cost_count
+       FROM log_chat_messages
+       WHERE log_id = ?`
+    )
+    .get(logId) as {
+    chat_message_count: number;
+    chat_cost_sum: number | null;
+    tracked_cost_count: number;
+  };
+
+  return {
+    chat_message_count: Number(row?.chat_message_count ?? 0),
+    chat_cost_usd:
+      row && row.tracked_cost_count > 0 && row.chat_cost_sum !== null
+        ? Number(Number(row.chat_cost_sum).toFixed(6))
+        : null,
+  };
+}
+
+export function createLogChatTurn(input: {
+  log_id: number;
+  user_content: string;
+  assistant_content: string;
+  kana_mood: KanaMood;
+  model_used: string;
+  input_tokens?: number | null;
+  cached_input_tokens?: number | null;
+  output_tokens?: number | null;
+  thoughts_tokens?: number | null;
+  estimated_cost_usd?: number | null;
+}): {
+  userMessage: LogChatMessage;
+  assistantMessage: LogChatMessage;
+  meta: LogChatMeta;
+} {
+  const db = getDb();
+
+  const insertTurn = db.transaction(() => {
+    const userRes = db
+      .prepare(
+        `INSERT INTO log_chat_messages (log_id, role, content)
+         VALUES (?, 'user', ?)`
+      )
+      .run(input.log_id, input.user_content);
+
+    const assistantRes = db
+      .prepare(
+        `INSERT INTO log_chat_messages
+          (log_id, role, content, kana_mood, model_used, input_tokens, cached_input_tokens, output_tokens, thoughts_tokens, estimated_cost_usd)
+         VALUES (?, 'assistant', ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        input.log_id,
+        input.assistant_content,
+        input.kana_mood,
+        input.model_used,
+        input.input_tokens ?? null,
+        input.cached_input_tokens ?? null,
+        input.output_tokens ?? null,
+        input.thoughts_tokens ?? null,
+        input.estimated_cost_usd ?? null
+      );
+
+    return {
+      userId: Number(userRes.lastInsertRowid),
+      assistantId: Number(assistantRes.lastInsertRowid),
+    };
+  });
+
+  const { userId, assistantId } = insertTurn();
+  const userRow = db
+    .prepare("SELECT * FROM log_chat_messages WHERE id = ?")
+    .get(userId) as RawChatMessageRow | undefined;
+  const assistantRow = db
+    .prepare("SELECT * FROM log_chat_messages WHERE id = ?")
+    .get(assistantId) as RawChatMessageRow | undefined;
+
+  if (!userRow || !assistantRow) {
+    throw new Error("Failed to read created chat messages.");
+  }
+
+  return {
+    userMessage: hydrateChatMessageRow(userRow),
+    assistantMessage: hydrateChatMessageRow(assistantRow),
+    meta: getChatMetaForLog(input.log_id),
+  };
+}
+
+export function clearChatMessagesForLog(logId: number): number {
+  const db = getDb();
+  const result = db.prepare("DELETE FROM log_chat_messages WHERE log_id = ?").run(logId);
+  return result.changes;
 }
