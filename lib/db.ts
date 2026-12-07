@@ -20,6 +20,29 @@ type GlobalWithSqlite = typeof globalThis & {
   __kanaSqliteDb?: Database.Database;
 };
 
+let usageColumnsChecked = false;
+
+const LOG_USAGE_COLUMNS: ReadonlyArray<{ name: string; sqlType: string }> = [
+  { name: "input_tokens", sqlType: "INTEGER" },
+  { name: "cached_input_tokens", sqlType: "INTEGER" },
+  { name: "output_tokens", sqlType: "INTEGER" },
+  { name: "thoughts_tokens", sqlType: "INTEGER" },
+  { name: "estimated_cost_usd", sqlType: "REAL" },
+];
+
+function ensureLogUsageColumns(db: Database.Database): void {
+  const existingCols = new Set(
+    (db.prepare("PRAGMA table_info(log_entries)").all() as Array<{ name: string }>).map(
+      (col) => col.name
+    )
+  );
+  for (const col of LOG_USAGE_COLUMNS) {
+    if (!existingCols.has(col.name)) {
+      db.exec(`ALTER TABLE log_entries ADD COLUMN ${col.name} ${col.sqlType};`);
+    }
+  }
+}
+
 function ensureDataDirs(): void {
   fs.mkdirSync(DATA_DIR, { recursive: true });
   fs.mkdirSync(SCREENSHOTS_DIR, { recursive: true });
@@ -46,6 +69,11 @@ function initSchema(db: Database.Database): void {
       user_note TEXT NOT NULL,
       model_used TEXT NOT NULL,
       ai_response_json TEXT NOT NULL,
+      input_tokens INTEGER,
+      cached_input_tokens INTEGER,
+      output_tokens INTEGER,
+      thoughts_tokens INTEGER,
+      estimated_cost_usd REAL,
       outcome_tag TEXT,
       r_multiple REAL,
       post_analysis_note TEXT,
@@ -56,12 +84,17 @@ function initSchema(db: Database.Database): void {
     CREATE INDEX IF NOT EXISTS idx_log_entries_stock_created
       ON log_entries (stock_id, created_at DESC, id DESC);
   `);
+  ensureLogUsageColumns(db);
 }
 
 export function getDb(): Database.Database {
   const g = globalThis as GlobalWithSqlite;
   if (g.__kanaSqliteDb) {
     ensureDataDirs();
+    if (!usageColumnsChecked) {
+      ensureLogUsageColumns(g.__kanaSqliteDb);
+      usageColumnsChecked = true;
+    }
     return g.__kanaSqliteDb;
   }
 
@@ -70,6 +103,7 @@ export function getDb(): Database.Database {
   db.pragma("journal_mode = WAL");
   db.pragma("foreign_keys = ON");
   initSchema(db);
+  usageColumnsChecked = true;
   g.__kanaSqliteDb = db;
   return db;
 }
@@ -142,6 +176,11 @@ interface RawLogRow {
   user_note: string;
   model_used: string;
   ai_response_json: string;
+  input_tokens: number | null;
+  cached_input_tokens: number | null;
+  output_tokens: number | null;
+  thoughts_tokens: number | null;
+  estimated_cost_usd: number | null;
   outcome_tag: OutcomeTag | null;
   r_multiple: number | null;
   post_analysis_note: string | null;
@@ -151,6 +190,11 @@ interface RawLogRow {
 function hydrateLogRow(row: RawLogRow): LogEntry {
   return {
     ...row,
+    input_tokens: row.input_tokens ?? null,
+    cached_input_tokens: row.cached_input_tokens ?? null,
+    output_tokens: row.output_tokens ?? null,
+    thoughts_tokens: row.thoughts_tokens ?? null,
+    estimated_cost_usd: row.estimated_cost_usd ?? null,
     ai_analysis: parseAiAnalysis(row.ai_response_json),
   };
 }
@@ -342,6 +386,11 @@ export function createLogEntry(input: {
   user_note: string;
   model_used: string;
   ai_response_json: string;
+  input_tokens?: number | null;
+  cached_input_tokens?: number | null;
+  output_tokens?: number | null;
+  thoughts_tokens?: number | null;
+  estimated_cost_usd?: number | null;
 }): LogEntry {
   const db = getDb();
 
@@ -349,8 +398,8 @@ export function createLogEntry(input: {
     const result = db
       .prepare(
         `INSERT INTO log_entries
-          (stock_id, screenshot_path, position_snapshot, user_note, model_used, ai_response_json)
-         VALUES (?, ?, ?, ?, ?, ?)`
+          (stock_id, screenshot_path, position_snapshot, user_note, model_used, ai_response_json, input_tokens, cached_input_tokens, output_tokens, thoughts_tokens, estimated_cost_usd)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         input.stock_id,
@@ -358,7 +407,12 @@ export function createLogEntry(input: {
         input.position_snapshot,
         input.user_note,
         input.model_used,
-        input.ai_response_json
+        input.ai_response_json,
+        input.input_tokens ?? null,
+        input.cached_input_tokens ?? null,
+        input.output_tokens ?? null,
+        input.thoughts_tokens ?? null,
+        input.estimated_cost_usd ?? null
       );
 
     db.prepare("UPDATE stocks SET updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(

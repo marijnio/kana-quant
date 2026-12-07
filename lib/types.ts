@@ -81,6 +81,14 @@ export interface StockWithMeta extends Stock {
   latest_verdict: TimingVerdict | null;
 }
 
+export interface KanaUsageMetrics {
+  input_tokens: number | null;
+  cached_input_tokens: number | null;
+  output_tokens: number | null;
+  thoughts_tokens: number | null;
+  estimated_cost_usd: number | null;
+}
+
 export interface LogEntry {
   id: number;
   stock_id: number;
@@ -90,6 +98,11 @@ export interface LogEntry {
   model_used: KanaModel | string;
   ai_response_json: string;
   ai_analysis: KanaAnalysis | null;
+  input_tokens: number | null;
+  cached_input_tokens: number | null;
+  output_tokens: number | null;
+  thoughts_tokens: number | null;
+  estimated_cost_usd: number | null;
   outcome_tag: OutcomeTag | null;
   r_multiple: number | null;
   post_analysis_note: string | null;

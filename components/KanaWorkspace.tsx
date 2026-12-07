@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { BookOpen, ClipboardPaste, Menu, TrendingUp } from "lucide-react";
+import { formatUsdCost } from "@/lib/pricing";
 import type {
   BookLibraryInfo,
   LogEntry,
@@ -89,6 +90,11 @@ export function KanaWorkspace() {
   }, [selectedStockId, fetchLogs]);
 
   const selectedStock = stocks.find((s) => s.id === selectedStockId) ?? null;
+  const trackedCostTotal = logs.reduce(
+    (sum, entry) => sum + (entry.estimated_cost_usd ?? 0),
+    0
+  );
+  const hasTrackedCost = logs.some((entry) => entry.estimated_cost_usd !== null);
 
   async function handleAddStock(ticker: string) {
     const res = await fetch("/api/stocks", {
@@ -301,6 +307,14 @@ export function KanaWorkspace() {
                     </h2>
                     <span className="text-[11px] text-[#6E7F99]">
                       Newest first · Last 3 entries passed as continuity context
+                      {hasTrackedCost && (
+                        <>
+                          {" · "}
+                          <span className="font-mono-num text-[#1D6B44]">
+                            API spend: {formatUsdCost(trackedCostTotal)}
+                          </span>
+                        </>
+                      )}
                     </span>
                   </div>
 

@@ -1,5 +1,6 @@
 import { GoogleGenAI, Type, type Schema } from "@google/genai";
 import { buildBookContextForPrompt } from "./books";
+import { calculateGeminiCostUsd } from "./pricing";
 import {
   KANA_MOODS,
   MARKET_STAGES,
@@ -7,6 +8,7 @@ import {
   TRADE_LOCATION_GRADES,
   type KanaAnalysis,
   type KanaModel,
+  type KanaUsageMetrics,
   type LogEntry,
 } from "./types";
 
@@ -241,7 +243,7 @@ export async function analyzeChartWithKana(params: {
   positionSnapshot: string;
   userNote: string;
   previousLogs: LogEntry[];
-}): Promise<{ analysis: KanaAnalysis; rawJson: string }> {
+}): Promise<{ analysis: KanaAnalysis; rawJson: string; usage: KanaUsageMetrics }> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey || apiKey === "your_gemini_api_key_here") {
     throw new MissingApiKeyError();
@@ -288,9 +290,37 @@ export async function analyzeChartWithKana(params: {
     }
 
     const analysis = validateKanaAnalysis(parsed);
+    const meta = response.usageMetadata;
+    const inputTokens =
+      typeof meta?.promptTokenCount === "number" ? meta.promptTokenCount : null;
+    const cachedInputTokens =
+      typeof meta?.cachedContentTokenCount === "number"
+        ? meta.cachedContentTokenCount
+        : null;
+    const outputTokens =
+      typeof meta?.candidatesTokenCount === "number" ? meta.candidatesTokenCount : null;
+    const thoughtsTokens =
+      typeof meta?.thoughtsTokenCount === "number" ? meta.thoughtsTokenCount : null;
+    const estimatedCostUsd =
+      inputTokens !== null && outputTokens !== null
+        ? calculateGeminiCostUsd(params.model, {
+            inputTokens,
+            cachedInputTokens,
+            outputTokens,
+            thoughtsTokens,
+          })
+        : null;
+
     return {
       analysis,
       rawJson: JSON.stringify(analysis),
+      usage: {
+        input_tokens: inputTokens,
+        cached_input_tokens: cachedInputTokens,
+        output_tokens: outputTokens,
+        thoughts_tokens: thoughtsTokens,
+        estimated_cost_usd: estimatedCostUsd,
+      },
     };
   } catch (error) {
     if (error instanceof MissingApiKeyError || error instanceof GeminiAnalysisError) {

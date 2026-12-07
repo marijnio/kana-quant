@@ -167,7 +167,7 @@ export async function POST(
     const positionSnapshot = formatPositionSnapshot(stock);
     const normalizedMime = mimeType === "image/jpg" ? "image/jpeg" : mimeType;
 
-    const { rawJson } = await analyzeChartWithKana({
+    const { rawJson, usage } = await analyzeChartWithKana({
       imageBase64: imageBuffer.toString("base64"),
       mimeType: normalizedMime,
       model: modelUsed,
@@ -190,6 +190,11 @@ export async function POST(
       user_note: userNote,
       model_used: modelUsed,
       ai_response_json: rawJson,
+      input_tokens: usage.input_tokens,
+      cached_input_tokens: usage.cached_input_tokens,
+      output_tokens: usage.output_tokens,
+      thoughts_tokens: usage.thoughts_tokens,
+      estimated_cost_usd: usage.estimated_cost_usd,
     });
 
     return NextResponse.json({ log }, { status: 201 });

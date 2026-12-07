@@ -15,6 +15,7 @@ import {
   TrendingUp,
   Volume2,
 } from "lucide-react";
+import { formatTokenCount, formatUsdCost } from "@/lib/pricing";
 import { OUTCOME_TAGS, type LogEntry, type OutcomeTag } from "@/lib/types";
 import { KanaAvatar, KanaMoodBadge } from "./KanaAvatar";
 
@@ -93,6 +94,33 @@ export function LogCard({
   const analysis = log.ai_analysis;
   const screenshotUrl = `/api/screenshots/${encodeURIComponent(log.screenshot_path)}`;
 
+  const totalTokens =
+    log.input_tokens !== null && log.output_tokens !== null
+      ? log.input_tokens + log.output_tokens + (log.thoughts_tokens ?? 0)
+      : null;
+
+  const costTooltip =
+    log.estimated_cost_usd !== null
+      ? [
+          "Estimated API cost (standard Gemini rates)",
+          log.input_tokens !== null
+            ? `In: ${log.input_tokens.toLocaleString()}${
+                log.cached_input_tokens && log.cached_input_tokens > 0
+                  ? ` (${log.cached_input_tokens.toLocaleString()} cached)`
+                  : ""
+              }`
+            : null,
+          log.output_tokens !== null
+            ? `Out: ${log.output_tokens.toLocaleString()}`
+            : null,
+          log.thoughts_tokens && log.thoughts_tokens > 0
+            ? `Think: ${log.thoughts_tokens.toLocaleString()}`
+            : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : undefined;
+
   const [editingOutcome, setEditingOutcome] = useState(false);
   const [outcomeTag, setOutcomeTag] = useState<OutcomeTag | "">(log.outcome_tag ?? "");
   const [rMultiple, setRMultiple] = useState<string>(
@@ -151,6 +179,18 @@ export function LogCard({
           <span className="font-mono-num rounded border border-[#D5E0EC] bg-white px-2 py-0.5 text-[10px] text-[#5C6D84]">
             {log.model_used}
           </span>
+
+          {log.estimated_cost_usd !== null && (
+            <span
+              title={costTooltip}
+              className="font-mono-num rounded border border-[#D4E3D8] bg-[#F3FAF5] px-2 py-0.5 text-[10px] font-medium text-[#1D6B44]"
+            >
+              {formatUsdCost(log.estimated_cost_usd)}
+              {totalTokens !== null && (
+                <span className="opacity-75"> · {formatTokenCount(totalTokens)} tok</span>
+              )}
+            </span>
+          )}
 
           {log.outcome_tag && (
             <span
