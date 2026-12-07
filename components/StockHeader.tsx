@@ -100,7 +100,7 @@ export function StockHeader({ stock, onUpdateStock, onDeleteStock }: StockHeader
   }
 
   return (
-    <div className="border-b border-[#20293a] bg-[#0e131c] px-4 py-3 sm:px-6">
+    <div className="border-b border-[#D5E1EE] bg-white/95 px-4 py-3 backdrop-blur-xs sm:px-6">
       <form
         onSubmit={handleSave}
         className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between"
@@ -108,14 +108,14 @@ export function StockHeader({ stock, onUpdateStock, onDeleteStock }: StockHeader
         <div className="flex flex-wrap items-center gap-3">
           <div>
             <div className="flex items-center gap-2.5">
-              <h1 className="font-mono-num text-xl font-bold tracking-tight text-slate-50">
+              <h1 className="font-mono-num text-xl font-bold tracking-tight text-[#1E2638]">
                 {stock.ticker}
               </h1>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as StockStatus)}
                 aria-label="Position status"
-                className="rounded-md border border-[#2a364e] bg-[#151c29] px-2.5 py-1 text-xs font-semibold text-slate-100 outline-none focus:border-sky-500/60"
+                className="rounded-md border border-[#C9D7E6] bg-[#F8FBFE] px-2.5 py-1 text-xs font-semibold text-[#1E2638] outline-none focus:border-[#1E88C7] focus:ring-2 focus:ring-[#1E88C7]/15"
               >
                 {STOCK_STATUSES.map((s) => (
                   <option key={s} value={s}>
@@ -124,14 +124,14 @@ export function StockHeader({ stock, onUpdateStock, onDeleteStock }: StockHeader
                 ))}
               </select>
             </div>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[#687891]">
               {stopPct !== null && (
-                <span className="font-mono-num rounded bg-[#161e2e] px-1.5 py-0.5 text-slate-300">
+                <span className="font-mono-num rounded border border-[#D5DCC4] bg-[#F2F4EC] px-1.5 py-0.5 text-[#3F4B36]">
                   Stop Dist: {stopPct >= 0 ? `${stopPct.toFixed(2)}%` : `-${Math.abs(stopPct).toFixed(2)}%`}
                 </span>
               )}
               {dollarRisk !== null && (
-                <span className="font-mono-num rounded bg-amber-500/10 px-1.5 py-0.5 text-amber-300">
+                <span className="font-mono-num rounded border border-[#F4CF8E] bg-[#FFF6E5] px-1.5 py-0.5 text-[#9A550B]">
                   1R Risk: ${dollarRisk.toFixed(2)}
                 </span>
               )}
@@ -144,7 +144,7 @@ export function StockHeader({ stock, onUpdateStock, onDeleteStock }: StockHeader
 
         <div className="flex flex-wrap items-end gap-2">
           <label className="flex flex-col gap-1">
-            <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+            <span className="text-[10px] font-medium uppercase tracking-wider text-[#5A6A82]">
               Shares
             </span>
             <input
@@ -154,12 +154,12 @@ export function StockHeader({ stock, onUpdateStock, onDeleteStock }: StockHeader
               value={shares}
               onChange={(e) => setShares(e.target.value)}
               placeholder="0"
-              className="font-mono-num w-24 rounded-md border border-[#263147] bg-[#131924] px-2.5 py-1.5 text-xs text-slate-100 placeholder-slate-600 outline-none focus:border-sky-500/60"
+              className="font-mono-num w-24 rounded-md border border-[#C9D7E6] bg-white px-2.5 py-1.5 text-xs text-[#1E2638] placeholder-[#9AA8BC] outline-none focus:border-[#1E88C7] focus:ring-2 focus:ring-[#1E88C7]/15"
             />
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+            <span className="text-[10px] font-medium uppercase tracking-wider text-[#5A6A82]">
               Entry ($)
             </span>
             <input
@@ -169,12 +169,12 @@ export function StockHeader({ stock, onUpdateStock, onDeleteStock }: StockHeader
               value={entryPrice}
               onChange={(e) => setEntryPrice(e.target.value)}
               placeholder="0.00"
-              className="font-mono-num w-26 rounded-md border border-[#263147] bg-[#131924] px-2.5 py-1.5 text-xs text-slate-100 placeholder-slate-600 outline-none focus:border-sky-500/60"
+              className="font-mono-num w-26 rounded-md border border-[#C9D7E6] bg-white px-2.5 py-1.5 text-xs text-[#1E2638] placeholder-[#9AA8BC] outline-none focus:border-[#1E88C7] focus:ring-2 focus:ring-[#1E88C7]/15"
             />
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+            <span className="text-[10px] font-medium uppercase tracking-wider text-[#5A6A82]">
               Stop ($)
             </span>
             <input
@@ -184,19 +184,23 @@ export function StockHeader({ stock, onUpdateStock, onDeleteStock }: StockHeader
               value={stopLoss}
               onChange={(e) => setStopLoss(e.target.value)}
               placeholder="0.00"
-              className="font-mono-num w-26 rounded-md border border-[#263147] bg-[#131924] px-2.5 py-1.5 text-xs text-slate-100 placeholder-slate-600 outline-none focus:border-sky-500/60"
+              className="font-mono-num w-26 rounded-md border border-[#C9D7E6] bg-white px-2.5 py-1.5 text-xs text-[#1E2638] placeholder-[#9AA8BC] outline-none focus:border-[#1E88C7] focus:ring-2 focus:ring-[#1E88C7]/15"
             />
           </label>
 
           <button
             type="submit"
-            disabled={saving || !isDirty}
-            className="inline-flex h-[30px] items-center gap-1.5 rounded-md border border-sky-500/40 bg-sky-500/15 px-3 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/25 disabled:cursor-not-allowed disabled:border-[#263147] disabled:bg-[#131924] disabled:text-slate-500"
+            disabled={saving || (!isDirty && !savedFlag)}
+            className={`inline-flex h-[30px] items-center gap-1.5 rounded-md border px-3 text-xs font-semibold transition ${
+              savedFlag
+                ? "border-[#9EE0BA] bg-[#E9F9F0] text-[#146B40]"
+                : "border-[#1E88C7] bg-[#1E88C7] text-white hover:bg-[#1772A8] disabled:cursor-not-allowed disabled:border-[#D5E0EC] disabled:bg-[#F2F6FA] disabled:text-[#8E9DB2]"
+            }`}
           >
             {savedFlag ? (
               <>
-                <Check className="h-3.5 w-3.5 text-emerald-400" />
-                <span className="text-emerald-300">Saved</span>
+                <Check className="h-3.5 w-3.5 text-[#1E8E5A]" />
+                <span>Saved</span>
               </>
             ) : (
               <>
@@ -211,8 +215,8 @@ export function StockHeader({ stock, onUpdateStock, onDeleteStock }: StockHeader
             onClick={handleDelete}
             className={`inline-flex h-[30px] items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition ${
               confirmDelete
-                ? "border-rose-500/60 bg-rose-500/20 text-rose-200"
-                : "border-[#263147] bg-[#131924] text-slate-400 hover:border-rose-500/40 hover:text-rose-300"
+                ? "border-[#E2555B] bg-[#FFE8EA] text-[#B01F28]"
+                : "border-[#D5E0EC] bg-white text-[#5E6E85] hover:border-[#F2A6AC] hover:bg-[#FFF2F3] hover:text-[#B82830]"
             }`}
             title="Delete ticker and all logs"
           >
@@ -221,7 +225,7 @@ export function StockHeader({ stock, onUpdateStock, onDeleteStock }: StockHeader
           </button>
         </div>
       </form>
-      {error && <p className="mt-2 text-xs text-rose-400">{error}</p>}
+      {error && <p className="mt-2 text-xs text-[#C02830]">{error}</p>}
     </div>
   );
 }

@@ -25,25 +25,25 @@ export function BookLibraryModal({ open, library, onClose }: BookLibraryModalPro
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="Kana Local Book Library"
     >
       <div
-        className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-[#27334b] bg-[#101520] shadow-2xl"
+        className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-[#D0DFEE] bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-[#1f293d] bg-[#0c1019] px-5 py-3.5">
+        <div className="flex items-center justify-between border-b border-[#C22F30] bg-[#DC3B3B] px-5 py-3.5 text-white">
           <div className="flex items-center gap-3">
-            <KanaAvatar mood="Taking Notes" size="sm" />
+            <KanaAvatar mood="Taking Notes" size="sm" ringClassName="ring-white/90" />
             <div>
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-100">
-                <BookOpen className="h-4 w-4 text-sky-400" />
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
+                <BookOpen className="h-4 w-4 text-white" />
                 <span>Kana&apos;s Local Book Stack</span>
               </h2>
-              <p className="font-mono-num text-[11px] text-slate-400">
+              <p className="font-mono-num text-[11px] text-red-100">
                 {library?.available
                   ? `${library.books.length} books indexed from ${library.directory}`
                   : "No local book index detected"}
@@ -53,7 +53,7 @@ export function BookLibraryModal({ open, library, onClose }: BookLibraryModalPro
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+            className="rounded-md p-1.5 text-red-100 hover:bg-white/15 hover:text-white"
             aria-label="Close library modal"
           >
             <X className="h-4 w-4" />
@@ -62,7 +62,7 @@ export function BookLibraryModal({ open, library, onClose }: BookLibraryModalPro
 
         <div className="flex-1 overflow-y-auto p-4">
           {!library || library.books.length === 0 ? (
-            <p className="py-8 text-center text-xs text-slate-400">
+            <p className="py-8 text-center text-xs text-[#5A6A82]">
               No markdown books found in ./sources or ./books.
             </p>
           ) : (
@@ -70,21 +70,21 @@ export function BookLibraryModal({ open, library, onClose }: BookLibraryModalPro
               {library.books.map((book) => (
                 <div
                   key={book.file}
-                  className="rounded-lg border border-[#1f293d] bg-[#141a27] p-3"
+                  className="rounded-lg border border-[#DCE7F2] bg-[#F8FBFE] p-3 transition hover:border-[#A4D3F0]"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="font-mono-num rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-sky-300">
+                    <span className="font-mono-num rounded bg-[#E8F5FE] px-1.5 py-0.5 text-[10px] font-semibold text-[#135D8A]">
                       #{book.index}
                     </span>
-                    <span className="font-mono-num text-[10px] text-slate-500">
+                    <span className="font-mono-num text-[10px] text-[#687891]">
                       {book.targetChapters}
                     </span>
                   </div>
-                  <h3 className="mt-1.5 text-xs font-semibold text-slate-100">
+                  <h3 className="mt-1.5 text-xs font-semibold text-[#1E2638]">
                     {book.title}
                   </h3>
-                  <p className="text-[11px] text-slate-400">{book.author}</p>
-                  <p className="font-mono-num mt-1 truncate text-[10px] text-slate-500">
+                  <p className="text-[11px] text-[#4A5A72]">{book.author}</p>
+                  <p className="font-mono-num mt-1 truncate text-[10px] text-[#7A8AA2]">
                     {book.file}
                   </p>
                 </div>

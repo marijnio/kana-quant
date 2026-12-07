@@ -197,16 +197,16 @@ export function NewLogComposer({
   }
 
   return (
-    <section className="rounded-xl border border-[#232d41] bg-[#101520] p-4 shadow-lg shadow-black/20">
+    <section className="rounded-xl border border-[#D4E1EE] bg-white p-4 shadow-sm shadow-sky-900/5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <ClipboardPaste className="h-4 w-4 text-sky-400" />
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
+          <ClipboardPaste className="h-4 w-4 text-[#1E88C7]" />
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#1E2638]">
             New {ticker} Chart Check-In
           </h2>
         </div>
-        <span className="text-[11px] text-slate-400">
-          Global <kbd className="rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 font-mono-num text-[10px] text-slate-200">Cmd/Ctrl+V</kbd> paste from TradingView
+        <span className="text-[11px] text-[#5D6D84]">
+          Global <kbd className="rounded border border-[#CBD7E6] bg-[#F3F7FB] px-1.5 py-0.5 font-mono-num text-[10px] text-[#28354A] shadow-[0_1px_0_#CBD7E6]">Cmd/Ctrl+V</kbd> paste from TradingView
         </span>
       </div>
 
@@ -221,10 +221,10 @@ export function NewLogComposer({
           onDrop={handleDrop}
           className={`relative flex min-h-[136px] flex-col items-center justify-center overflow-hidden rounded-lg border border-dashed transition ${
             isDragging
-              ? "border-sky-400 bg-sky-500/10"
+              ? "border-[#1E88C7] bg-[#E8F5FE]"
               : image
-                ? "border-[#2a364d] bg-[#0b0e15]"
-                : "border-[#2b3750] bg-[#0c1018] hover:border-sky-500/50"
+                ? "border-[#C5D6E8] bg-[#F4F8FC]"
+                : "border-[#BBD2E8] bg-[#F5FAFE] hover:border-[#1E88C7] hover:bg-[#ECF6FE]"
           }`}
         >
           <input
@@ -246,7 +246,7 @@ export function NewLogComposer({
                 alt="Chart screenshot preview"
                 className="h-36 w-full object-cover"
               />
-              <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/90 via-black/65 to-transparent px-2.5 py-1.5 text-[10px] text-slate-200">
+              <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-slate-950/85 via-slate-950/55 to-transparent px-2.5 py-1.5 text-[10px] text-white">
                 <span className="font-mono-num truncate">
                   {image.dimensions ?? "Image ready"} ·{" "}
                   {(image.file.size / 1024).toFixed(0)} KB
@@ -254,7 +254,7 @@ export function NewLogComposer({
                 <button
                   type="button"
                   onClick={clearImage}
-                  className="inline-flex items-center gap-0.5 rounded bg-slate-900/90 px-1.5 py-0.5 text-rose-300 hover:bg-rose-500/20"
+                  className="inline-flex items-center gap-0.5 rounded bg-white/95 px-1.5 py-0.5 text-[#B8252E] hover:bg-[#FFE8EA]"
                 >
                   <X className="h-3 w-3" />
                   <span>Clear</span>
@@ -267,11 +267,11 @@ export function NewLogComposer({
               onClick={() => fileInputRef.current?.click()}
               className="flex h-full w-full flex-col items-center justify-center gap-1.5 px-3 py-4 text-center"
             >
-              <ImagePlus className="h-6 w-6 text-sky-400/80" />
-              <span className="text-xs font-medium text-slate-300">
+              <ImagePlus className="h-6 w-6 text-[#1E88C7]" />
+              <span className="text-xs font-medium text-[#2C3B52]">
                 Paste chart or drop image
               </span>
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[11px] text-[#687A94]">
                 Click to browse PNG / JPG / WebP
               </span>
             </button>
@@ -289,24 +289,24 @@ export function NewLogComposer({
             onKeyDown={handleTextareaKeyDown}
             rows={3}
             placeholder={`Your pre-trade read on ${ticker} (e.g. "Pulling back to rising AVWAP on lighter volume—wondering if I should add or wait for a tight base.")`}
-            className="w-full resize-none rounded-lg border border-[#263147] bg-[#0c1018] px-3 py-2 text-sm text-slate-100 placeholder-slate-500 outline-none transition focus:border-sky-500/60"
+            className="w-full resize-none rounded-lg border border-[#C9D7E6] bg-[#FAFCFF] px-3 py-2 text-sm text-[#1E2638] placeholder-[#8393AA] outline-none transition focus:border-[#1E88C7] focus:bg-white focus:ring-2 focus:ring-[#1E88C7]/15"
             disabled={submitting}
           />
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             {/* Model selector */}
-            <div className="inline-flex rounded-lg border border-[#242f45] bg-[#0b0e15] p-0.5">
+            <div className="inline-flex rounded-lg border border-[#D3DFEC] bg-[#F2F6FA] p-0.5">
               <button
                 type="button"
                 onClick={() => setModel("gemini-4-hydrogen")}
                 disabled={submitting}
                 className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition ${
                   model === "gemini-4-hydrogen"
-                    ? "bg-sky-500/20 text-sky-200 ring-1 ring-sky-500/40"
-                    : "text-slate-400 hover:text-slate-200"
+                    ? "bg-white text-[#135D8A] shadow-xs ring-1 ring-[#99D0F0]"
+                    : "text-[#5D6D84] hover:text-[#1E2638]"
                 }`}
               >
-                <Zap className="h-3.5 w-3.5 text-sky-400" />
+                <Zap className="h-3.5 w-3.5 text-[#1E88C7]" />
                 <span>Fast</span>
                 <span className="font-mono-num hidden text-[10px] opacity-70 sm:inline">
                   gemini-4-hydrogen
@@ -318,11 +318,11 @@ export function NewLogComposer({
                 disabled={submitting}
                 className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition ${
                   model === "gemini-4-neon"
-                    ? "bg-indigo-500/20 text-indigo-200 ring-1 ring-indigo-500/40"
-                    : "text-slate-400 hover:text-slate-200"
+                    ? "bg-white text-[#5640A3] shadow-xs ring-1 ring-[#C6B8F2]"
+                    : "text-[#5D6D84] hover:text-[#1E2638]"
                 }`}
               >
-                <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
+                <Sparkles className="h-3.5 w-3.5 text-[#6D56BD]" />
                 <span>Deep</span>
                 <span className="font-mono-num hidden text-[10px] opacity-70 sm:inline">
                   gemini-4-neon
@@ -333,7 +333,7 @@ export function NewLogComposer({
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-2 rounded-lg bg-sky-500 px-4 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#1E88C7] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1772A8] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" />
               <span>{submitting ? "Kana is reviewing..." : "Log & Ask Kana"}</span>
@@ -344,13 +344,13 @@ export function NewLogComposer({
 
       {/* Loading banner */}
       {submitting && (
-        <div className="mt-3 flex items-center gap-3 rounded-lg border border-indigo-500/30 bg-indigo-950/30 px-3 py-2.5">
+        <div className="mt-3 flex items-center gap-3 rounded-lg border border-[#C9BDF4] bg-[#F5F2FF] px-3 py-2.5">
           <KanaAvatar mood="Thinking" size="sm" />
           <div className="text-xs">
-            <p className="font-medium text-indigo-200">
+            <p className="font-medium text-[#49378F]">
               Kana is checking the chart against your last 3 logs and the book library...
             </p>
-            <p className="font-mono-num text-[11px] text-indigo-300/75">
+            <p className="font-mono-num text-[11px] text-[#6B5AA8]">
               Model: {model}
             </p>
           </div>
@@ -359,15 +359,15 @@ export function NewLogComposer({
 
       {/* Error banner */}
       {error && (
-        <div className="mt-3 flex items-start gap-2.5 rounded-lg border border-rose-500/40 bg-rose-950/35 px-3 py-2.5 text-xs text-rose-200">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+        <div className="mt-3 flex items-start gap-2.5 rounded-lg border border-[#F5B2B8] bg-[#FFF0F1] px-3 py-2.5 text-xs text-[#9E1F28]">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D6353D]" />
           <div>
             <p className="font-medium">{error.message}</p>
             {error.code === "MISSING_API_KEY" && (
-              <p className="mt-1 text-[11px] text-rose-300/90">
-                Copy <code className="rounded bg-rose-950 px-1">.env.local.example</code> to{" "}
-                <code className="rounded bg-rose-950 px-1">.env.local</code>, set{" "}
-                <code className="rounded bg-rose-950 px-1">GEMINI_API_KEY</code>, and restart the
+              <p className="mt-1 text-[11px] text-[#9E1F28]/90">
+                Copy <code className="rounded bg-[#FDE2E4] px-1 text-[#8A1820]">.env.local.example</code> to{" "}
+                <code className="rounded bg-[#FDE2E4] px-1 text-[#8A1820]">.env.local</code>, set{" "}
+                <code className="rounded bg-[#FDE2E4] px-1 text-[#8A1820]">GEMINI_API_KEY</code>, and restart the
                 Next.js server. Your screenshot and note are still ready here.
               </p>
             )}

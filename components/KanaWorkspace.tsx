@@ -168,7 +168,7 @@ export function KanaWorkspace() {
   }
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[#090b10] text-slate-100">
+    <div className="flex h-screen w-full overflow-hidden bg-gradient-to-b from-[#EAF5FD] via-[#F4F8FC] to-[#F7FAF5] text-[#1E2638]">
       <StockSidebar
         stocks={stocks}
         selectedStockId={selectedStockId}
@@ -185,11 +185,11 @@ export function KanaWorkspace() {
       {/* Main Workspace */}
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {/* Mobile top bar */}
-        <div className="flex items-center justify-between border-b border-[#20293a] bg-[#0d1119] px-4 py-2.5 lg:hidden">
+        <div className="flex items-center justify-between border-t-3 border-t-[#DC3B3B] border-b border-[#D5E1EE] bg-white/95 px-4 py-2.5 backdrop-blur-xs lg:hidden">
           <button
             type="button"
             onClick={() => setMobileSidebarOpen(true)}
-            className="inline-flex items-center gap-2 rounded-md border border-[#27334b] bg-[#141a27] px-2.5 py-1.5 text-xs font-medium text-slate-200"
+            className="inline-flex items-center gap-2 rounded-md border border-[#CFDCEB] bg-[#F8FBFE] px-2.5 py-1.5 text-xs font-medium text-[#1E2638]"
           >
             <Menu className="h-4 w-4" />
             <span>{selectedStock ? selectedStock.ticker : "Watchlist"}</span>
@@ -198,22 +198,22 @@ export function KanaWorkspace() {
           <button
             type="button"
             onClick={() => setBooksModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#27334b] bg-[#141a27] px-2.5 py-1.5 text-xs text-slate-300"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#CFDCEB] bg-[#F8FBFE] px-2.5 py-1.5 text-xs text-[#1E2638]"
           >
-            <BookOpen className="h-3.5 w-3.5 text-sky-400" />
+            <BookOpen className="h-3.5 w-3.5 text-[#1E88C7]" />
             <span>{bookLibrary?.books.length ?? 0} Books</span>
           </button>
         </div>
 
         {loadingStocks ? (
-          <div className="flex flex-1 items-center justify-center text-sm text-slate-400">
+          <div className="flex flex-1 items-center justify-center text-sm text-[#5A6A82]">
             Loading Kana desk...
           </div>
         ) : !selectedStock ? (
           /* Onboarding / Empty State */
           <div className="flex flex-1 items-center justify-center overflow-y-auto p-6">
-            <div className="grid max-w-3xl gap-6 overflow-hidden rounded-2xl border border-[#222c40] bg-[#101520] p-6 shadow-xl md:grid-cols-[230px_1fr] md:items-center">
-              <div className="mx-auto w-48 overflow-hidden rounded-xl border border-[#27334b] bg-[#0f141e] shadow-lg md:w-full">
+            <div className="grid max-w-3xl gap-6 overflow-hidden rounded-2xl border border-[#D4E1EE] border-t-4 border-t-[#DC3B3B] bg-white p-6 shadow-lg shadow-sky-900/8 md:grid-cols-[230px_1fr] md:items-center">
+              <div className="mx-auto w-48 overflow-hidden rounded-xl border border-[#B8DCF2] bg-gradient-to-b from-[#D7EFFD] to-[#EFF8FE] shadow-md md:w-full">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/kana/kana-hero.png"
@@ -224,36 +224,36 @@ export function KanaWorkspace() {
 
               <div>
                 <div>
-                  <h2 className="text-lg font-bold text-slate-100">
+                  <h2 className="text-lg font-bold text-[#1E2638]">
                     Welcome to Kana&apos;s Execution Desk
                   </h2>
-                  <p className="mt-1 text-xs text-slate-400">
+                  <p className="mt-1 text-xs text-[#526078]">
                     Local-first chart journal &amp; study partner grounded in your{" "}
                     {bookLibrary?.books.length ?? 14}-book trading library.
                   </p>
                 </div>
 
-                <div className="mt-4 space-y-2.5 text-xs text-slate-300">
-                  <div className="flex items-start gap-2.5 rounded-lg border border-[#1f293d] bg-[#141a27] p-3">
-                    <TrendingUp className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                <div className="mt-4 space-y-2.5 text-xs text-[#46536A]">
+                  <div className="flex items-start gap-2.5 rounded-lg border border-[#DCE7F2] bg-[#F8FBFE] p-3">
+                    <TrendingUp className="mt-0.5 h-4 w-4 shrink-0 text-[#1E8E5A]" />
                     <p>
-                      <strong className="text-slate-100">1. Add a ticker</strong> in the
+                      <strong className="text-[#1E2638]">1. Add a ticker</strong> in the
                       left watchlist (Watching, Long, Short, or Closed) and log your stop
                       and entry levels.
                     </p>
                   </div>
-                  <div className="flex items-start gap-2.5 rounded-lg border border-[#1f293d] bg-[#141a27] p-3">
-                    <ClipboardPaste className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
+                  <div className="flex items-start gap-2.5 rounded-lg border border-[#DCE7F2] bg-[#F8FBFE] p-3">
+                    <ClipboardPaste className="mt-0.5 h-4 w-4 shrink-0 text-[#1E88C7]" />
                     <p>
-                      <strong className="text-slate-100">2. Copy &amp; Cmd/Ctrl+V</strong>{" "}
+                      <strong className="text-[#1E2638]">2. Copy &amp; Cmd/Ctrl+V</strong>{" "}
                       a TradingView chart screenshot directly into Kana with your pre-trade
                       thesis.
                     </p>
                   </div>
-                  <div className="flex items-start gap-2.5 rounded-lg border border-[#1f293d] bg-[#141a27] p-3">
-                    <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-indigo-400" />
+                  <div className="flex items-start gap-2.5 rounded-lg border border-[#DCE7F2] bg-[#F8FBFE] p-3">
+                    <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-[#634FB3]" />
                     <p>
-                      <strong className="text-slate-100">3. Track continuity</strong>{" "}
+                      <strong className="text-[#1E2638]">3. Track continuity</strong>{" "}
                       across your last 3 snapshots, enforce &ldquo;If X, then Y&rdquo; plans,
                       and tag R-multiples later.
                     </p>
@@ -261,13 +261,13 @@ export function KanaWorkspace() {
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <span className="text-xs text-slate-400">Quick start:</span>
+                  <span className="text-xs text-[#526078]">Quick start:</span>
                   {["NVDA", "FLYW", "SPY"].map((sample) => (
                     <button
                       key={sample}
                       type="button"
                       onClick={() => void handleAddStock(sample)}
-                      className="font-mono-num rounded-md border border-sky-500/35 bg-sky-500/10 px-2.5 py-1 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/20"
+                      className="font-mono-num rounded-md border border-[#9BD1F2] bg-[#E8F5FE] px-2.5 py-1 text-xs font-semibold text-[#135D8A] transition hover:bg-[#D6EEFC]"
                     >
                       + {sample}
                     </button>
@@ -296,26 +296,26 @@ export function KanaWorkspace() {
                 {/* Timeline Feed */}
                 <section className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                    <h2 className="text-xs font-semibold uppercase tracking-wider text-[#4A5A72]">
                       {selectedStock.ticker} Execution Timeline ({logs.length})
                     </h2>
-                    <span className="text-[11px] text-slate-500">
+                    <span className="text-[11px] text-[#6E7F99]">
                       Newest first · Last 3 entries passed as continuity context
                     </span>
                   </div>
 
                   {loadingLogs ? (
-                    <div className="rounded-xl border border-[#1f293d] bg-[#101520] py-10 text-center text-xs text-slate-400">
+                    <div className="rounded-xl border border-[#D5E1EE] bg-white/90 py-10 text-center text-xs text-[#5A6A82]">
                       Loading {selectedStock.ticker} logs...
                     </div>
                   ) : logs.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-[#232e42] bg-[#0e131c] px-4 py-10 text-center">
-                      <p className="text-sm font-medium text-slate-300">
+                    <div className="rounded-xl border border-dashed border-[#BDD0E4] bg-white/80 px-4 py-10 text-center">
+                      <p className="text-sm font-medium text-[#28354A]">
                         No chart check-ins yet for {selectedStock.ticker}
                       </p>
-                      <p className="mt-1 text-xs text-slate-500">
+                      <p className="mt-1 text-xs text-[#687891]">
                         Copy a chart in TradingView Pro and press{" "}
-                        <kbd className="font-mono-num rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-200">
+                        <kbd className="font-mono-num rounded border border-[#CBD7E6] bg-[#F3F7FB] px-1.5 py-0.5 text-[10px] text-[#28354A] shadow-[0_1px_0_#CBD7E6]">
                           Cmd/Ctrl+V
                         </kbd>{" "}
                         to log your first snapshot.

@@ -1,14 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: dark;
-  --bg-canvas: #090b10;
-  --bg-panel: #10141d;
-  --bg-card: #151b26;
-  --bg-elevated: #1c2433;
-  --border-subtle: #242e42;
-  --text-primary: #eef2f9;
-  --text-muted: #8b98b2;
+  color-scheme: light;
+  --bg-canvas: #f4f8fc;
+  --bg-panel: #f6f9fc;
+  --bg-card: #ffffff;
+  --bg-elevated: #edf4fb;
+  --bg-sweater: #f4f6ee;
+  --border-subtle: #d4e1ee;
+  --text-primary: #1e2638;
+  --text-muted: #687891;
+  --accent-crimson: #dc3b3b;
+  --accent-sky: #1e88c7;
+  --accent-blush: #ec8fa6;
 }
 
 * {
@@ -31,10 +35,10 @@ body {
 }
 
 .study-notebook-surface {
-  background-color: rgba(17, 24, 39, 0.72);
+  background-color: #fffdfb;
   background-image:
-    linear-gradient(to right, rgba(56, 189, 248, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+    linear-gradient(to right, rgba(30, 136, 199, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30, 136, 199, 0.09) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
@@ -44,14 +48,14 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #0b0e14;
+  background: #edf3f9;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #253047;
+  background: #c3d3e4;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #364666;
+  background: #9bb5cf;
 }

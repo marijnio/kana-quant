@@ -8,6 +8,7 @@ interface KanaAvatarProps {
   mood: KanaAvatarMood;
   size?: "xs" | "sm" | "md" | "lg" | "xl";
   className?: string;
+  ringClassName?: string;
 }
 
 const SIZE_MAP = {
@@ -31,39 +32,45 @@ const MOOD_RING_STYLE: Record<
   { ring: string; bg: string; badge: string }
 > = {
   "Sharp & Ready": {
-    ring: "ring-emerald-400/55",
-    bg: "bg-[#131a26]",
-    badge: "border-emerald-500/35 bg-emerald-500/10 text-emerald-300",
+    ring: "ring-emerald-500/70",
+    bg: "bg-[#E9F9F0]",
+    badge: "border-[#9EE0BA] bg-[#E9F9F0] text-[#146B40]",
   },
   "Taking Notes": {
-    ring: "ring-sky-400/55",
-    bg: "bg-[#131a26]",
-    badge: "border-sky-500/35 bg-sky-500/10 text-sky-300",
+    ring: "ring-sky-500/70",
+    bg: "bg-[#E8F5FE]",
+    badge: "border-[#9BD1F2] bg-[#E8F5FE] text-[#135D8A]",
   },
   Skeptical: {
-    ring: "ring-amber-400/55",
-    bg: "bg-[#131a26]",
-    badge: "border-amber-500/35 bg-amber-500/10 text-amber-300",
+    ring: "ring-amber-500/70",
+    bg: "bg-[#FFF6E5]",
+    badge: "border-[#F4CF8E] bg-[#FFF6E5] text-[#9A550B]",
   },
   "Wide-Eyed Warning": {
-    ring: "ring-rose-400/65",
-    bg: "bg-[#131a26]",
-    badge: "border-rose-500/40 bg-rose-500/15 text-rose-300",
+    ring: "ring-rose-500/75",
+    bg: "bg-[#FFF0F1]",
+    badge: "border-[#F5B2B8] bg-[#FFF0F1] text-[#B4232B]",
   },
   Thinking: {
-    ring: "ring-indigo-400/65 animate-pulse",
-    bg: "bg-[#131a26]",
-    badge: "border-indigo-500/35 bg-indigo-500/10 text-indigo-300",
+    ring: "ring-violet-500/70 animate-pulse",
+    bg: "bg-[#F3F0FF]",
+    badge: "border-[#C9BDF4] bg-[#F3F0FF] text-[#5640A3]",
   },
 };
 
-export function KanaAvatar({ mood, size = "md", className = "" }: KanaAvatarProps) {
+export function KanaAvatar({
+  mood,
+  size = "md",
+  className = "",
+  ringClassName,
+}: KanaAvatarProps) {
   const style = MOOD_RING_STYLE[mood] ?? MOOD_RING_STYLE["Taking Notes"];
   const imageSrc = MOOD_IMAGE_MAP[mood] ?? MOOD_IMAGE_MAP["Taking Notes"];
+  const ringClass = ringClassName ?? style.ring;
 
   return (
     <div
-      className={`relative inline-flex shrink-0 items-center justify-center rounded-full ring-2 ${style.ring} ${style.bg} overflow-hidden ${SIZE_MAP[size]} ${className}`}
+      className={`relative inline-flex shrink-0 items-center justify-center rounded-full ring-2 ${ringClass} ${style.bg} overflow-hidden ${SIZE_MAP[size]} ${className}`}
       title={`Kana: ${mood}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
