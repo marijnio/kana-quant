@@ -420,6 +420,7 @@ export function KanaWorkspace() {
                           key={log.id}
                           log={log}
                           ticker={selectedStock.ticker}
+                          companyName={selectedStock.company_name}
                           onOpenLightbox={handleOpenLightbox}
                           onUpdateOutcome={handleUpdateOutcome}
                           onDeleteLog={handleDeleteLog}

@@ -1,15 +1,18 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   AlertOctagon,
   BookOpen,
   Check,
   ChevronDown,
   Clock,
+  Copy,
+  Download,
   Edit3,
   Expand,
   GitCompare,
+  Loader2,
   MessageSquare,
   ShieldAlert,
   Target,
@@ -17,6 +20,7 @@ import {
   TrendingUp,
   Volume2,
 } from "lucide-react";
+import { copyLogCardImageToClipboard } from "@/lib/log-card-image";
 import { formatTokenCount, formatUsdCost } from "@/lib/pricing";
 import {
   OUTCOME_TAGS,
@@ -31,6 +35,7 @@ import { LogChatDrawer } from "./LogChatDrawer";
 interface LogCardProps {
   log: LogEntry;
   ticker: string;
+  companyName?: string | null;
   onOpenLightbox: (src: string, caption: string) => void;
   onUpdateOutcome: (
     logId: number,
@@ -100,6 +105,7 @@ function formatTimestamp(raw: string): string {
 export function LogCard({
   log,
   ticker,
+  companyName,
   onOpenLightbox,
   onUpdateOutcome,
   onDeleteLog,
@@ -160,6 +166,59 @@ export function LogCard({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [hasOpenedChat, setHasOpenedChat] = useState(false);
+  const [copyState, setCopyState] = useState<
+    "idle" | "copying" | "copied" | "downloaded" | "error"
+  >("idle");
+  const copyResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyResetTimerRef.current) {
+        clearTimeout(copyResetTimerRef.current);
+      }
+    };
+  }, []);
+
+  function scheduleCopyReset(delayMs: number) {
+    if (copyResetTimerRef.current) {
+      clearTimeout(copyResetTimerRef.current);
+    }
+    copyResetTimerRef.current = setTimeout(() => {
+      setCopyState("idle");
+      copyResetTimerRef.current = null;
+    }, delayMs);
+  }
+
+  function handleCopyImage() {
+    if (copyState === "copying") return;
+    if (copyResetTimerRef.current) {
+      clearTimeout(copyResetTimerRef.current);
+      copyResetTimerRef.current = null;
+    }
+    setCopyState("copying");
+
+    // Start synchronously from the click handler so Safari preserves user activation
+    void copyLogCardImageToClipboard({
+      log,
+      ticker,
+      companyName,
+      formattedTimestamp: formatTimestamp(log.created_at),
+    })
+      .then((result) => {
+        if (result === "copied") {
+          setCopyState("copied");
+          scheduleCopyReset(2400);
+        } else {
+          setCopyState("downloaded");
+          scheduleCopyReset(2800);
+        }
+      })
+      .catch((err) => {
+        console.error("Failed to copy log card image:", err);
+        setCopyState("error");
+        scheduleCopyReset(3000);
+      });
+  }
 
   function toggleChat() {
     setChatOpen((prev) => {
@@ -247,7 +306,50 @@ export function LogCard({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleCopyImage}
+            disabled={copyState === "copying"}
+            className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition ${
+              copyState === "copied"
+                ? "border-[#9EE0BA] bg-[#E9F9F0] text-[#146B40]"
+                : copyState === "downloaded"
+                  ? "border-[#9BD1F2] bg-[#E8F5FE] text-[#135D8A]"
+                  : copyState === "error"
+                    ? "border-[#F5B2B8] bg-[#FFF0F1] text-[#B4232B]"
+                    : "border-[#CFDCEB] bg-white text-[#3B4C63] hover:border-[#7CC2EC] hover:bg-[#EEF7FE] hover:text-[#145F8D] disabled:cursor-wait disabled:opacity-70"
+            }`}
+            title="Copy full card as PNG image (ready to paste in WhatsApp)"
+          >
+            {copyState === "copying" ? (
+              <>
+                <Loader2 className="h-3 w-3 animate-spin" />
+                <span>Copying...</span>
+              </>
+            ) : copyState === "copied" ? (
+              <>
+                <Check className="h-3 w-3" />
+                <span>Copied!</span>
+              </>
+            ) : copyState === "downloaded" ? (
+              <>
+                <Download className="h-3 w-3" />
+                <span>Saved PNG</span>
+              </>
+            ) : copyState === "error" ? (
+              <>
+                <AlertOctagon className="h-3 w-3" />
+                <span>Copy failed</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3 w-3" />
+                <span>Copy Image</span>
+              </>
+            )}
+          </button>
+
           <button
             type="button"
             onClick={toggleChat}
