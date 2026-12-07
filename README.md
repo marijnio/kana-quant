@@ -54,6 +54,8 @@ Local-first screenshot-driven trading journal and student-coached execution desk
   - `PATCH/DELETE /api/logs/[id]`
   - `GET /api/screenshots/[filename]`
   - `GET /api/books`
+  - `GET /api/backup`
+  - `POST /api/backup/restore`
 
 ## Verification Commands
 

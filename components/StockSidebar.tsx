@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { BookOpen, Expand, Plus, X } from "lucide-react";
+import { BookOpen, Database, Expand, Plus, X } from "lucide-react";
 import { STOCK_STATUSES, type StockStatus, type StockWithMeta } from "@/lib/types";
 import { TickerLogo } from "./TickerLogo";
 
@@ -18,6 +18,7 @@ interface StockSidebarProps {
   onChangeFilter: (filter: StatusFilter) => void;
   onAddStock: (ticker: string) => Promise<void>;
   onOpenBooks: () => void;
+  onOpenBackup: () => void;
   onInspectKana?: (src: string, caption: string) => void;
 }
 
@@ -47,6 +48,7 @@ export function StockSidebar({
   onChangeFilter,
   onAddStock,
   onOpenBooks,
+  onOpenBackup,
   onInspectKana,
 }: StockSidebarProps) {
   const [tickerInput, setTickerInput] = useState("");
@@ -273,6 +275,22 @@ export function StockSidebar({
             })}
           </ul>
         )}
+      </div>
+
+      {/* Backup & Restore footer */}
+      <div className="border-t border-[#E3EAF2] bg-[#F6F8F1] px-3 py-2.5">
+        <button
+          type="button"
+          onClick={() => {
+            onOpenBackup();
+            onCloseMobile();
+          }}
+          className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[#CFDCEB] bg-white px-2.5 py-1.5 text-xs font-medium text-[#35455C] shadow-2xs transition hover:border-[#9CC8E6] hover:bg-[#F1F8FE] hover:text-[#135D8A]"
+          title="Download or restore full database backup"
+        >
+          <Database className="h-3.5 w-3.5 text-[#1E88C7]" />
+          <span>Backup &amp; Restore</span>
+        </button>
       </div>
     </aside>
   );

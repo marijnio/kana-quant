@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BookOpen, ClipboardPaste, Menu, TrendingUp } from "lucide-react";
+import { BookOpen, ClipboardPaste, Database, Menu, TrendingUp } from "lucide-react";
 import { formatUsdCost } from "@/lib/pricing";
 import type {
   BookLibraryInfo,
@@ -12,6 +12,7 @@ import type {
   StockStatus,
   StockWithMeta,
 } from "@/lib/types";
+import { BackupRestoreModal } from "./BackupRestoreModal";
 import { BookLibraryModal } from "./BookLibraryModal";
 import { ImageLightbox } from "./ImageLightbox";
 import { KanaPortrait } from "./KanaAvatar";
@@ -32,6 +33,8 @@ export function KanaWorkspace() {
 
   const [bookLibrary, setBookLibrary] = useState<BookLibraryInfo | null>(null);
   const [booksModalOpen, setBooksModalOpen] = useState(false);
+  const [backupModalOpen, setBackupModalOpen] = useState(false);
+  const [restoreRevision, setRestoreRevision] = useState(0);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   const [lightbox, setLightbox] = useState<{ src: string; caption: string } | null>(
@@ -90,7 +93,15 @@ export function KanaWorkspace() {
     } else {
       setLogs([]);
     }
-  }, [selectedStockId, fetchLogs]);
+  }, [selectedStockId, restoreRevision, fetchLogs]);
+
+  const handleBackupRestored = useCallback(async () => {
+    setLightbox(null);
+    setStatusFilter("All");
+    setSelectedStockId(null);
+    setRestoreRevision((rev) => rev + 1);
+    await fetchStocks();
+  }, [fetchStocks]);
 
   const selectedStock = stocks.find((s) => s.id === selectedStockId) ?? null;
   const trackedCostTotal = logs.reduce(
@@ -211,6 +222,7 @@ export function KanaWorkspace() {
         onChangeFilter={setStatusFilter}
         onAddStock={handleAddStock}
         onOpenBooks={() => setBooksModalOpen(true)}
+        onOpenBackup={() => setBackupModalOpen(true)}
         onInspectKana={handleOpenLightbox}
       />
 
@@ -234,14 +246,25 @@ export function KanaWorkspace() {
             <span>{selectedStock ? selectedStock.ticker : "Watchlist"}</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setBooksModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#CFDCEB] bg-[#F8FBFE] px-2.5 py-1.5 text-xs text-[#1E2638]"
-          >
-            <BookOpen className="h-3.5 w-3.5 text-[#1E88C7]" />
-            <span>{bookLibrary?.books.length ?? 0} Books</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setBackupModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#CFDCEB] bg-[#F8FBFE] px-2.5 py-1.5 text-xs text-[#1E2638]"
+              title="Backup & Restore database"
+            >
+              <Database className="h-3.5 w-3.5 text-[#1E88C7]" />
+              <span>Backup</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setBooksModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#CFDCEB] bg-[#F8FBFE] px-2.5 py-1.5 text-xs text-[#1E2638]"
+            >
+              <BookOpen className="h-3.5 w-3.5 text-[#1E88C7]" />
+              <span>{bookLibrary?.books.length ?? 0} Books</span>
+            </button>
+          </div>
         </div>
 
         {loadingStocks ? (
@@ -311,12 +334,24 @@ export function KanaWorkspace() {
                       + {sample}
                     </button>
                   ))}
+                  <span className="text-[#CBD7E6]">·</span>
+                  <button
+                    type="button"
+                    onClick={() => setBackupModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#CFDCEB] bg-[#F8FBFE] px-2.5 py-1 text-xs font-medium text-[#35455C] transition hover:border-[#9CC8E6] hover:bg-[#F1F8FE] hover:text-[#135D8A]"
+                  >
+                    <Database className="h-3.5 w-3.5 text-[#1E88C7]" />
+                    <span>Restore from backup</span>
+                  </button>
                 </div>
               </div>
             </div>
           </div>
         ) : (
-          <>
+          <div
+            key={`${selectedStock.id}-${restoreRevision}`}
+            className="flex min-h-0 flex-1 flex-col"
+          >
             <StockHeader
               stock={selectedStock}
               onUpdateStock={handleUpdateStock}
@@ -396,7 +431,7 @@ export function KanaWorkspace() {
                 </section>
               </div>
             </div>
-          </>
+          </div>
         )}
       </main>
 
@@ -410,6 +445,12 @@ export function KanaWorkspace() {
         open={booksModalOpen}
         library={bookLibrary}
         onClose={() => setBooksModalOpen(false)}
+      />
+
+      <BackupRestoreModal
+        open={backupModalOpen}
+        onClose={() => setBackupModalOpen(false)}
+        onRestored={handleBackupRestored}
       />
     </div>
   );

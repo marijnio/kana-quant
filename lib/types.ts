@@ -159,3 +159,44 @@ export interface BookLibraryInfo {
   directory: string | null;
   books: BookCatalogItem[];
 }
+
+export interface BackupCounts {
+  stocks: number;
+  logs: number;
+  chatMessages: number;
+  screenshots: number;
+  logos: number;
+}
+
+export interface BackupSummary {
+  counts: BackupCounts;
+  dbBytes: number;
+  screenshotsBytes: number;
+  logosBytes: number;
+  totalBytes: number;
+}
+
+export interface BackupManifest {
+  format: "kana-quant-backup";
+  version: 1;
+  createdAt: string;
+  counts: BackupCounts;
+}
+
+export interface BackupInspectResult {
+  valid: true;
+  fileName: string;
+  fileBytes: number;
+  createdAt: string | null;
+  counts: BackupCounts;
+  tickers: string[];
+  totalTickers: number;
+  missingScreenshots: number;
+  hasManifest: boolean;
+}
+
+export interface BackupRestoreResult {
+  restored: true;
+  summary: BackupSummary;
+  missingScreenshots: number;
+}

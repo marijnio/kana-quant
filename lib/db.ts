@@ -14,10 +14,23 @@ import type {
   StockWithMeta,
 } from "./types";
 
-const DATA_DIR = path.join(process.cwd(), "data");
-const DB_PATH = path.join(DATA_DIR, "journal.db");
-const SCREENSHOTS_DIR = path.join(DATA_DIR, "screenshots");
-const LOGOS_DIR = path.join(DATA_DIR, "logos");
+export function getDataDir(): string {
+  return process.env.KANA_DATA_DIR
+    ? path.resolve(process.env.KANA_DATA_DIR)
+    : path.join(process.cwd(), "data");
+}
+
+export function getDbPath(): string {
+  return path.join(getDataDir(), "journal.db");
+}
+
+function getRawScreenshotsDir(): string {
+  return path.join(getDataDir(), "screenshots");
+}
+
+function getRawLogosDir(): string {
+  return path.join(getDataDir(), "logos");
+}
 
 const TICKER_REGEX = /^[A-Z0-9._^-]{1,16}$/;
 
@@ -105,9 +118,9 @@ function ensureStockEntryDateColumn(db: Database.Database): void {
 }
 
 function ensureDataDirs(): void {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  fs.mkdirSync(SCREENSHOTS_DIR, { recursive: true });
-  fs.mkdirSync(LOGOS_DIR, { recursive: true });
+  fs.mkdirSync(getDataDir(), { recursive: true });
+  fs.mkdirSync(getRawScreenshotsDir(), { recursive: true });
+  fs.mkdirSync(getRawLogosDir(), { recursive: true });
 }
 
 function initSchema(db: Database.Database): void {
@@ -180,7 +193,7 @@ export function getDb(): Database.Database {
   }
 
   ensureDataDirs();
-  const db = new Database(DB_PATH);
+  const db = new Database(getDbPath());
   db.pragma("journal_mode = WAL");
   db.pragma("foreign_keys = ON");
   initSchema(db);
@@ -192,14 +205,29 @@ export function getDb(): Database.Database {
   return db;
 }
 
+export function closeDb(): void {
+  const g = globalThis as GlobalWithSqlite;
+  if (g.__kanaSqliteDb) {
+    try {
+      g.__kanaSqliteDb.close();
+    } finally {
+      delete g.__kanaSqliteDb;
+    }
+  }
+  usageColumnsChecked = false;
+  chatSchemaChecked = false;
+  stockLogoColumnsChecked = false;
+  stockEntryDateColumnChecked = false;
+}
+
 export function getScreenshotsDir(): string {
   ensureDataDirs();
-  return SCREENSHOTS_DIR;
+  return getRawScreenshotsDir();
 }
 
 export function getLogosDir(): string {
   ensureDataDirs();
-  return LOGOS_DIR;
+  return getRawLogosDir();
 }
 
 function formatPrice(value: number): string {
