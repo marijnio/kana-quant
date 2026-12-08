@@ -63,13 +63,35 @@
    - `KANA_BOOKS_DIR`: Override the local markdown book library path (defaults to `./sources`, falling back to `./books`).
    - `KANA_DATA_DIR`: Override the SQLite database and media directory (defaults to `./data`).
 
-3. **Start the development server:**
+3. **Start Kana:**
 
    ```bash
-   npm run dev
+   npm run launch
    ```
 
-   Open [http://localhost:3000](http://localhost:3000).
+   Or open [http://localhost:3000](http://localhost:3000) after starting.
+
+## Quick Launch (macOS & Windows)
+
+- **Native App / Start Menu Shortcut (Recommended):**
+
+  ```bash
+  npm run install-shortcut
+  ```
+
+  - **macOS:** Creates `~/Applications/Kana.app` with the Kana icon so you can launch from **Spotlight** (`Cmd+Space` -> `Kana`), Finder, or drag it into your **Dock** (pass `-- --desktop` to also symlink `~/Desktop/Kana.app`).
+  - **Windows:** Creates **Start Menu** and **Desktop** `Kana` shortcuts with the Kana icon that start Kana silently without a console window (pass `-- --no-desktop` for Start Menu only).
+  - Remove anytime with `npm run uninstall-shortcut`.
+
+- **Double-Click Launchers (Repo Root):**
+  - **macOS:** Double-click `Launch Kana.command` (on first run, right-click -> **Open** if Gatekeeper prompts).
+  - **Windows:** Double-click `Launch Kana.bat`.
+
+- **CLI Commands:**
+  - `npm run launch` — Smart production launcher (auto-installs dependencies if missing, auto-builds when source files change, reuses an already-running Kana instance, falls back to the next free port if `3000` is busy, and opens your browser).
+  - `npm run launch:dev` — Same launcher in `next dev` mode.
+  - `npm run launch -- --rebuild` — Force a fresh production rebuild before starting.
+  - `npm run status` / `npm run stop` — Check or stop a running background Kana instance.
 
 ## Daily Workflow
 

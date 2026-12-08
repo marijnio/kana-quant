@@ -6,7 +6,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "launch": "node scripts/launch.mjs",
+    "launch:dev": "node scripts/launch.mjs --dev",
+    "stop": "node scripts/launch.mjs --stop",
+    "status": "node scripts/launch.mjs --status",
+    "install-shortcut": "node scripts/install-shortcut.mjs",
+    "uninstall-shortcut": "node scripts/install-shortcut.mjs --uninstall"
   },
   "dependencies": {
     "@google/genai": "^1.0.0",
